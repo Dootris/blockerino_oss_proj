@@ -1,4 +1,4 @@
-import { getHighScores, HighScore } from "@/constants/Storage";
+import { getHighScores } from "@/constants/Storage";
 import SimplePopupView from "./SimplePopupView";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -8,7 +8,7 @@ import { GameModeType, useSetAppState } from "@/hooks/useAppState";
 
 export default function HighScores() {
     const [ setAppState, _appendAppState, popAppState ] = useSetAppState();
-    const [ highScores, setHighScores ] = useState<HighScore[]>([]);
+    const [ highScores, setHighScores ] = useState([]);
     const [ gameMode, setGameMode ] = useState(GameModeType.Classic);
     
     useEffect(() => {
@@ -55,14 +55,14 @@ export default function HighScores() {
     </SimplePopupView>
 }
 
-function Score({score, rank}: {score: HighScore, rank: number}) {
+function Score({score, rank}) {
     return <>
         <Text style={styles.scoreValueText}>{"#" + String(rank) + " - " + String(score.score)}</Text>
         <Text style={styles.scoreTimeText}>{createTimeAgoString(score.date)}</Text>
     </>
 }
 
-function createTimeAgoString(date: number): string {
+function createTimeAgoString(date) {
     const now = new Date();
     const seconds = Math.round((now.getTime() - date) / 1000);
     const minutes = Math.round(seconds / 60);

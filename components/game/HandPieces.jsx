@@ -1,15 +1,10 @@
 import { DRAG_JUMP_LENGTH, GRID_BLOCK_SIZE, HAND_BLOCK_SIZE } from "@/constants/Board";
-import { Hand } from "@/constants/Hand";
 import { createFilledBlockStyle } from "@/constants/Piece";
-import { SharedPoint, useDraggable } from "@mgcrea/react-native-dnd";
+import { useDraggable } from "@mgcrea/react-native-dnd";
 import { StyleSheet, View } from "react-native";
-import Animated, { SharedValue, runOnJS, useAnimatedStyle, withSequence, withTiming } from "react-native-reanimated";
+import Animated, { runOnJS, useAnimatedStyle } from "react-native-reanimated";
 
-interface HandProps {
-	hand: SharedValue<Hand>
-}
-
-export default function HandPieces({ hand }: HandProps) {
+export default function HandPieces({ hand }) {
 	const handSize = hand.value.length;
 	const handPieces = [];
 	for (let i = 0; i < handSize; i++) {
@@ -54,7 +49,7 @@ export default function HandPieces({ hand }: HandProps) {
 		const id = String(i)
 
 		// style of the piece div
-		const animatedStyle = (sleeping: boolean, dragging: boolean, acting: boolean, offset: SharedPoint, hand: Hand) => {
+		const animatedStyle = (sleeping, dragging, acting, offset, hand) => {
 			"worklet";
 			const piece = hand[i];
 			if (piece == null) {
@@ -118,14 +113,7 @@ export default function HandPieces({ hand }: HandProps) {
 	return <View style={styles.hand}>{handPieces}</View>
 }
 
-interface PieceDraggableProps {
-	children: any,
-	id: string,
-	createStyle: (sleeping: boolean, dragging: boolean, acting: boolean, offset: SharedPoint, hand: Hand) => object,
-	hand: any
-}
-
-function PieceDraggable({ children, id, createStyle, hand, ...otherProps }: PieceDraggableProps) {
+function PieceDraggable({ children, id, createStyle, hand, ...otherProps }) {
 	const { props, offset, state, setNodeLayout } = useDraggable({
 		id,
 	});
@@ -135,7 +123,7 @@ function PieceDraggable({ children, id, createStyle, hand, ...otherProps }: Piec
 	// because of above, react-native-dnd does not see width or height changes and collisions become off
 	// below is a very hacky fix
 	const updateLayout = () => {
-		(setNodeLayout as any)(null);
+		setNodeLayout(null);
 	}
 
 	const animatedStyle = useAnimatedStyle(() => {

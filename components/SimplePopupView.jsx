@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-export default function SimplePopupView({children, style}: {children: any, style?: any[]}) {
+export default function SimplePopupView({children, style}) {
 	if (style == undefined)
 		style = [];
     return <View style={[{

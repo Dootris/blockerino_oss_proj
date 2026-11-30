@@ -1,8 +1,7 @@
-import { PieceData } from "@/constants/Piece";
 import { View } from "react-native";
 import { createFilledBlockStyle } from "@/constants/Piece";
 
-export function PieceView({piece, blockSize, style}: {piece: PieceData, blockSize: number, style?: any}) {
+export function PieceView({piece, blockSize, style}) {
     const pieceHeight = piece.matrix.length;
     const pieceWidth = piece.matrix[0].length;
     const pieceBlocks = [];

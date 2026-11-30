@@ -1,33 +1,19 @@
-import { Color } from "./Color";
-import { getRandomPieceColor, PieceData } from "./Piece";
+import { getRandomPieceColor } from "./Piece";
 
 export const GRID_BLOCK_SIZE = 46;
 export const HAND_BLOCK_SIZE = 22;
 export const HITBOX_SIZE = 12;
 export const DRAG_JUMP_LENGTH = 116;
 
-export interface XYPoint {
-  x: number;
-  y: number;
-}
+export const BoardBlockType = {
+  EMPTY: 0,
+  HOVERED: 1,
+  HOVERED_BREAK_FILLED: 2,
+  HOVERED_BREAK_EMPTY: 3,
+  FILLED: 4,
+};
 
-export enum BoardBlockType {
-  EMPTY,
-  HOVERED,
-  HOVERED_BREAK_FILLED,
-  HOVERED_BREAK_EMPTY,
-  FILLED,
-}
-
-export interface BoardBlock {
-  blockType: BoardBlockType;
-  color: Color;
-  hoveredBreakColor: Color;
-}
-
-export type Board = BoardBlock[][];
-
-export function newEmptyBoard(boardLength: number): Board {
+export function newEmptyBoard(boardLength) {
   return new Array(boardLength).fill(null).map(() => {
     return new Array(boardLength).fill(null).map(() => {
       return {
@@ -39,11 +25,9 @@ export function newEmptyBoard(boardLength: number): Board {
   });
 }
 
-export type PossibleBoardSpots = number[][];
-
 export function emptyPossibleBoardSpots(
-  boardLength: number,
-): PossibleBoardSpots {
+  boardLength,
+) {
   "worklet";
   return new Array(boardLength).fill(null).map(() => {
     return new Array(boardLength).fill(null).map(() => {
@@ -53,8 +37,8 @@ export function emptyPossibleBoardSpots(
 }
 
 export function JS_emptyPossibleBoardSpots(
-  boardLength: number,
-): PossibleBoardSpots {
+  boardLength,
+) {
   return new Array(boardLength).fill(null).map(() => {
     return new Array(boardLength).fill(null).map(() => {
       return 0;
@@ -62,9 +46,9 @@ export function JS_emptyPossibleBoardSpots(
   });
 }
 export function createPossibleBoardSpots(
-  board: Board,
-  piece: PieceData | null,
-): PossibleBoardSpots {
+  board,
+  piece,
+) {
   "worklet";
   const boardLength = board.length;
   if (piece == null) {
@@ -72,7 +56,7 @@ export function createPossibleBoardSpots(
   }
   const pieceHeight = piece.matrix.length;
   const pieceWidth = piece.matrix[0].length;
-  const fitPositions: PossibleBoardSpots = emptyPossibleBoardSpots(boardLength);
+  const fitPositions = emptyPossibleBoardSpots(boardLength);
 
   for (let boardY = 0; boardY <= boardLength - pieceHeight; boardY++) {
     for (let boardX = 0; boardX <= boardLength - pieceWidth; boardX++) {
@@ -101,7 +85,7 @@ export function createPossibleBoardSpots(
   return fitPositions;
 }
 
-export function clearHoverBlocks(board: Board): Board {
+export function clearHoverBlocks(board) {
   "worklet";
   const boardLength = board.length;
   for (let y = 0; y < boardLength; y++) {
@@ -121,11 +105,11 @@ export function clearHoverBlocks(board: Board): Board {
 }
 
 export function placePieceOntoBoard(
-  board: Board,
-  piece: PieceData,
-  dropX: number,
-  dropY: number,
-  blockType: BoardBlockType,
+  board,
+  piece,
+  dropX,
+  dropY,
+  blockType,
 ) {
   "worklet";
   for (let y = 0; y < piece.matrix.length; y++) {
@@ -139,18 +123,18 @@ export function placePieceOntoBoard(
 }
 
 export function updateHoveredBreaks(
-  board: Board,
-  piece: PieceData,
-  dropX: number,
-  dropY: number,
+  board,
+  piece,
+  dropX,
+  dropY,
 ) {
   "worklet";
   const boardLength = board.length;
   const tempBoard = [...board];
   placePieceOntoBoard(tempBoard, piece, dropX, dropY, BoardBlockType.HOVERED);
 
-  const rowsToClear = new Set<number>();
-  const colsToClear = new Set<number>();
+  const rowsToClear = new Set();
+  const colsToClear = new Set();
 
   for (let row = 0; row < boardLength; row++) {
     if (
@@ -203,11 +187,11 @@ export function updateHoveredBreaks(
   }
 }
 
-export function breakLines(board: Board): number {
+export function breakLines(board) {
   "worklet";
   const boardLength = board.length;
-  const rowsToClear = new Set<number>();
-  const colsToClear = new Set<number>();
+  const rowsToClear = new Set();
+  const colsToClear = new Set();
 
   for (let row = 0; row < boardLength; row++) {
     if (board[row].every((cell) => cell.blockType == BoardBlockType.FILLED)) {
@@ -240,7 +224,7 @@ export function breakLines(board: Board): number {
   return count;
 }
 
-export function forEachBoardBlock(board: Board, each: ((block: BoardBlock, x: number, y: number) => boolean) | ((block: BoardBlock, x: number, y: number) => void)) {
+export function forEachBoardBlock(board, each) {
   const length = board.length;
   for (let y = 0; y < length; y++) {
     for (let x = 0; x < length; x++) {

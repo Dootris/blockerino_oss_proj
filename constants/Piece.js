@@ -1,20 +1,6 @@
-import { Color, colorToHex } from "./Color";
+import { colorToHex } from "./Color";
 
-export interface PieceData {
-	matrix: number[][];
-	distributionPoints: number;
-	color: Color;
-}
-
-// same as piecedata but with no color
-// this is because color is random each time
-// so we will use this one to store piece shape and info
-interface PieceDataSaved {
-	matrix: number[][];
-	distributionPoints: number
-}
-
-export const piecesData: PieceDataSaved[] = [
+export const piecesData = [
 	// L-shape
 	{
 		matrix: [
@@ -232,7 +218,7 @@ export const pieceColors = [
 	{ r: 31, g: 165, b: 222 }
 ]
 
-export function getBlockCount(piece: PieceData): number {
+export function getBlockCount(piece) {
 	"worklet";
 	let count = 0;
 	for (let y = 0; y < piece.matrix.length; y++) {
@@ -246,18 +232,18 @@ export function getBlockCount(piece: PieceData): number {
 
 const totalDistributionPoints = piecesData.reduce((sum, piece) => sum + piece.distributionPoints, 0);
 
-export function getRandomPieceColor(): Color {
+export function getRandomPieceColor() {
 	return pieceColors[Math.floor(Math.random() * pieceColors.length)];
 }
 
-export function getRandomPieceColorWorklet(): Color {
+export function getRandomPieceColorWorklet() {
 	"worklet";
 	return pieceColors[Math.floor(Math.random() * pieceColors.length)];
 }
 
-export function getRandomPiece(): PieceData {
+export function getRandomPiece() {
 	let position = Math.random() * totalDistributionPoints;
-	let piece: PieceDataSaved;
+	let piece;
 	for (let i = 0; i < piecesData.length; i++) {
 		position -= piecesData[i].distributionPoints;
 		if (position < 0) {
@@ -267,15 +253,15 @@ export function getRandomPiece(): PieceData {
 	}
 
 	return {
-		...piece!,
+		...piece,
 		color: getRandomPieceColor()
 	};
 }
 
-export function getRandomPieceWorklet(): PieceData {
+export function getRandomPieceWorklet() {
 	"worklet";
 	let position = Math.random() * totalDistributionPoints;
-	let piece: PieceDataSaved;
+	let piece;
 	for (let i = 0; i < piecesData.length; i++) {
 		position -= piecesData[i].distributionPoints;
 		if (position < 0) {
@@ -285,12 +271,12 @@ export function getRandomPieceWorklet(): PieceData {
 	}
 
 	return {
-		...piece!,
+		...piece,
 		color: getRandomPieceColorWorklet()
 	};
 }
 
-function getBorderColors(backgroundColor: Color) {
+function getBorderColors(backgroundColor) {
 	"worklet";
 	const { r, g, b } = backgroundColor;
 
@@ -302,9 +288,9 @@ function getBorderColors(backgroundColor: Color) {
 		borderBottomColor: { r: 92 / 131, g: 43 / 83, b: 132 / 203 }
 	};
 
-	const clamp = (value: number) => Math.min(Math.max(Math.round(value), 0), 255);
+	const clamp = (value) => Math.min(Math.max(Math.round(value), 0), 255);
 
-	const computeColor = (mult: any) =>
+	const computeColor = (mult) =>
 		`rgb(${clamp(r * mult.r)}, ${clamp(g * mult.g)}, ${clamp(b * mult.b)})`;
 
 	return {
@@ -315,7 +301,7 @@ function getBorderColors(backgroundColor: Color) {
 	};
 }
 
-export function createFilledBlockStyle(color: Color, borderWidth: number = 7): object {
+export function createFilledBlockStyle(color, borderWidth = 7) {
 	"worklet";
 	return {
 		backgroundColor: colorToHex(color), //'rgb(131, 83, 203)'
@@ -327,7 +313,7 @@ export function createFilledBlockStyle(color: Color, borderWidth: number = 7): o
 	}
 }
 
-export function createEmptyBlockStyle(): object {
+export function createEmptyBlockStyle() {
 	"worklet";
 	const borderColor = 'rgb(40, 40, 40)';
 	return {
