@@ -44,6 +44,10 @@
       "expo-audio"
     ],
     "experiments": {
+<<<<<<< HEAD
+=======
+      "typedRoutes": true,
+>>>>>>> origin/main
       "baseUrl": "/blockerino"
     }
   }
