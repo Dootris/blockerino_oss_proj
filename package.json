@@ -11,7 +11,9 @@
     "test": "jest --watchAll",
     "lint": "expo lint",
     "deploy": "gh-pages --nojekyll -d dist",
-    "predeploy": "expo export -p web"
+    "predeploy": "expo export -p web",
+    "dev": "expo start --web",
+    "build": "expo export -p web"
   },
   "jest": {
     "preset": "jest-expo"
