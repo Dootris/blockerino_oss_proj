@@ -1,6 +1,6 @@
 import { getRandomPieceColor } from "./Piece";
 
-export const GRID_BLOCK_SIZE = 46;
+export const GRID_BLOCK_SIZE = 36;
 export const HAND_BLOCK_SIZE = 22;
 export const HITBOX_SIZE = 12;
 export const DRAG_JUMP_LENGTH = 116;
@@ -13,9 +13,9 @@ export const BoardBlockType = {
   FILLED: 4,
 };
 
-export function newEmptyBoard(boardLength) {
-  return new Array(boardLength).fill(null).map(() => {
-    return new Array(boardLength).fill(null).map(() => {
+export function newEmptyBoard(boardWidth, boardHeight) {
+  return new Array(boardHeight).fill(null).map(() => {
+    return new Array(boardWidth).fill(null).map(() => {
       return {
         blockType: BoardBlockType.EMPTY,
         color: getRandomPieceColor(), // used in the load up animation where blocks show on the grid
@@ -26,22 +26,23 @@ export function newEmptyBoard(boardLength) {
 }
 
 export function emptyPossibleBoardSpots(
-  boardLength,
+  boardWidth,
+  boardHeight,
 ) {
   "worklet";
-  return new Array(boardLength).fill(null).map(() => {
-    return new Array(boardLength).fill(null).map(() => {
+  return new Array(boardHeight).fill(null).map(() => {
+    return new Array(boardWidth).fill(null).map(() => {
       return 0;
     });
   });
 }
 
 export function JS_emptyPossibleBoardSpots(
-  boardLength,
+  boardWidth,
+  boardHeight,
 ) {
-  return new Array(boardLength).fill(null).map(() => {
-    return new Array(boardLength).fill(null).map(() => {
-      return 0;
+  return new Array(boardHeight).fill(null).map(() => {
+    return new Array(boardWidth).fill(null).map(() => {
     });
   });
 }
@@ -50,16 +51,18 @@ export function createPossibleBoardSpots(
   piece,
 ) {
   "worklet";
-  const boardLength = board.length;
+  const boardHeight = board.length;
+  const boardWidth = board[0].length;
+
   if (piece == null) {
     return [];
   }
   const pieceHeight = piece.matrix.length;
   const pieceWidth = piece.matrix[0].length;
-  const fitPositions = emptyPossibleBoardSpots(boardLength);
+  const fitPositions = emptyPossibleBoardSpots(boardWidth, boardHeight);
 
-  for (let boardY = 0; boardY <= boardLength - pieceHeight; boardY++) {
-    for (let boardX = 0; boardX <= boardLength - pieceWidth; boardX++) {
+  for (let boardY = 0; boardY <= boardHeight - pieceHeight; boardY++) {
+    for (let boardX = 0; boardX <= boardWidth - pieceWidth; boardX++) {
       let canFit = true;
 
       for (let pieceY = 0; pieceY < pieceHeight; pieceY++) {
@@ -87,9 +90,11 @@ export function createPossibleBoardSpots(
 
 export function clearHoverBlocks(board) {
   "worklet";
-  const boardLength = board.length;
-  for (let y = 0; y < boardLength; y++) {
-    for (let x = 0; x < boardLength; x++) {
+  const boardHeight = board.length;
+  const boardWidth = board[0].length;
+
+  for (let y = 0; y < boardHeight; y++) {
+    for (let x = 0; x < boardWidth; x++) {
       const blockType = board[y][x].blockType;
       if (
         blockType == BoardBlockType.HOVERED ||
@@ -129,14 +134,14 @@ export function updateHoveredBreaks(
   dropY,
 ) {
   "worklet";
-  const boardLength = board.length;
+  const boardHeight = board.length;
+  const boardWidth = board[0].length;
   const tempBoard = [...board];
   placePieceOntoBoard(tempBoard, piece, dropX, dropY, BoardBlockType.HOVERED);
 
   const rowsToClear = new Set();
-  const colsToClear = new Set();
 
-  for (let row = 0; row < boardLength; row++) {
+  for (let row = 0; row < boardHeight; row++) {
     if (
       tempBoard[row].every(
         (cell) =>
@@ -148,34 +153,9 @@ export function updateHoveredBreaks(
     }
   }
 
-  for (let col = 0; col < boardLength; col++) {
-    if (
-      tempBoard.every(
-        (row) =>
-          row[col].blockType == BoardBlockType.FILLED ||
-          row[col].blockType == BoardBlockType.HOVERED,
-      )
-    ) {
-      colsToClear.add(col);
-    }
-  }
-
-  const count = rowsToClear.size + colsToClear.size;
-
-  if (count > 0) {
+  if (rowsToClear.size > 0) {
     rowsToClear.forEach((row) => {
-      for (let col = 0; col < boardLength; col++) {
-        if (board[row][col].blockType == BoardBlockType.FILLED) {
-          board[row][col].blockType = BoardBlockType.HOVERED_BREAK_FILLED;
-          board[row][col].hoveredBreakColor = piece.color;
-        } else {
-          board[row][col].blockType = BoardBlockType.HOVERED_BREAK_EMPTY;
-        }
-      }
-    });
-
-    colsToClear.forEach((col) => {
-      for (let row = 0; row < boardLength; row++) {
+      for (let col = 0; col < boardWidth; col++) {
         if (board[row][col].blockType == BoardBlockType.FILLED) {
           board[row][col].blockType = BoardBlockType.HOVERED_BREAK_FILLED;
           board[row][col].hoveredBreakColor = piece.color;
@@ -189,45 +169,60 @@ export function updateHoveredBreaks(
 
 export function breakLines(board) {
   "worklet";
-  const boardLength = board.length;
+  const boardHeight = board.length;
+  const boardWidth = board[0].length;
   const rowsToClear = new Set();
-  const colsToClear = new Set();
 
-  for (let row = 0; row < boardLength; row++) {
+  for (let row = 0; row < boardHeight; row++) {
     if (board[row].every((cell) => cell.blockType == BoardBlockType.FILLED)) {
       rowsToClear.add(row);
     }
   }
 
-  for (let col = 0; col < boardLength; col++) {
-    if (board.every((row) => row[col].blockType == BoardBlockType.FILLED)) {
-      colsToClear.add(col);
+  rowsToClear.forEach((row) => {
+    for (let col = 0; col < boardWidth; col++) {
+      board[row][col].blockType = BoardBlockType.EMPTY;
+    }
+  });
+
+  return rowsToClear.size;
+}
+
+export function canPlacePiece(board, piece, x, y) {
+  "worklet";
+  const boardHeight = board.length;
+  const boardWidth = board[0].length;
+  for (let pieceY = 0; pieceY < piece.matrix.length; pieceY++) {
+    for (let pieceX = 0; pieceX < piece.matrix[0].length; pieceX++) {
+      if (piece.matrix[pieceY][pieceX] == 1) {
+        const boardX = x + pieceX;
+        const boardY = y + pieceY;
+        if (boardX >= boardWidth || boardY >= boardHeight) {
+          return false;
+        }
+        if (board[boardY][boardX].blockType == BoardBlockType.FILLED) {
+          return false;
+        }
+      }
     }
   }
+  return true;
+}
 
-  const count = rowsToClear.size + colsToClear.size;
-
-  if (count > 0) {
-    rowsToClear.forEach((row) => {
-      for (let col = 0; col < boardLength; col++) {
-        board[row][col].blockType = BoardBlockType.EMPTY;
-      }
-    });
-
-    colsToClear.forEach((col) => {
-      for (let row = 0; row < boardLength; row++) {
-        board[row][col].blockType = BoardBlockType.EMPTY;
-      }
-    });
+export function findLandingY(board, piece, x, y) {
+  "worklet";
+  let landingY = y;
+  while (canPlacePiece(board, piece, x, landingY + 1)) {
+    landingY++;
   }
-
-  return count;
+  return landingY;
 }
 
 export function forEachBoardBlock(board, each) {
-  const length = board.length;
-  for (let y = 0; y < length; y++) {
-    for (let x = 0; x < length; x++) {
+  const boardHeight = board.length;
+  const boardWidth = board[0].length;
+  for (let y = 0; y < boardHeight; y++) {
+    for (let x = 0; x < boardWidth; x++) {
       each(board[y][x], x, y);
     }
   }

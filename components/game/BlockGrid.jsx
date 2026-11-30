@@ -121,7 +121,8 @@ export default function BlockGrid({
 	hand
 }) {
 	const blockElements = [];
-	const boardLength = board.value.length;
+	const boardHeight = board.value.length;
+	const boardWidth = board.value[0].length;
 	forEachBoardBlock(board.value, (_block, x, y) => {
 		const blockStyle = createBlockStyle(x, y, board);
 		const blockPositionStyle = {
@@ -164,8 +165,8 @@ export default function BlockGrid({
 			style={[
 				styles.grid,
 				{
-					width: GRID_BLOCK_SIZE * boardLength + 6,
-					height: GRID_BLOCK_SIZE * boardLength + 6,
+					width: GRID_BLOCK_SIZE * boardWidth + 6,
+					height: GRID_BLOCK_SIZE * boardHeight + 6,
 				},
 				gridStyle
 			]}
