@@ -1,15 +1,12 @@
-import { useAtom, useSetAtom } from "jotai";
 import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
-import Animated, { BounceInUp, Easing, FadeIn, interpolateColor, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { BounceInUp, Easing, FadeIn, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { MenuStateType, useSetAppState } from "@/hooks/useAppState";
 import { cssColors } from "@/constants/Color";
 import { GameModeType } from '@/hooks/useAppState';
-import HighScores from "./HighScoresMenu";
-import { PieceData } from "@/constants/Piece";
 import { PieceView } from "./PieceView";
 
-const logoBPiece: PieceData = {
+const logoBPiece = {
 	matrix: [
 		[1, 1, 1, 0],
 		[1, 0, 0, 1],
@@ -20,7 +17,7 @@ const logoBPiece: PieceData = {
 	distributionPoints: 0,
 	color: { r: 255, g: 51, b: 90 }
 };
-const logoNPiece: PieceData = {
+const logoNPiece = {
 	matrix: [
 		[1, 1, 1, 1],
 		[1, 0, 0, 1],
@@ -31,7 +28,7 @@ const logoNPiece: PieceData = {
 	color: { r: 255, g: 0, b: 255 }
 };
 
-function BlockerinoLogo({blockSize, style}: {blockSize: number, style: ViewStyle}) {
+function BlockerinoLogo({blockSize, style}) {
 	const nTop = blockSize * 80/30
 	const nLeft = blockSize * 50/30
 	return <View style={[{width: blockSize * 4 + nLeft, height: blockSize * 4 + nTop}, style]}>
@@ -92,15 +89,6 @@ function MainButton({
 	idleBounce,
 	idleBounceRotate,
 	onClick,
-}: {
-	style?: any;
-	textStyle?: any;
-	backgroundColor: string;
-	title: string;
-	flavorText?: string;
-	idleBounce?: boolean;
-	idleBounceRotate?: boolean;
-	onClick?: () => void;
 }) {
 	const scale = useSharedValue(1);
 	const idleAnimTranslateY = useSharedValue(0);

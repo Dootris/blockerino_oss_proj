@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 
 
-export default function StylizedButton({text, onClick, backgroundColor, centered, borderColor}: {text: string, onClick?: () => void, backgroundColor: string, centered?: boolean, borderColor?: string}) {
+export default function StylizedButton({text, onClick, backgroundColor, centered, borderColor}) {
     if (centered == undefined) {
         centered = true;
     }

@@ -9,7 +9,6 @@ import Animated, {
 	configureReanimatedLogger,
 } from "react-native-reanimated";
 import Game from "@/components/game/Game";
-import { GameModeType } from '@/hooks/useAppState';
 import React from "react";
 import OptionsMenu from "@/components/OptionsMenu";
 import { MenuStateType, useAppState } from "@/hooks/useAppState";
@@ -35,7 +34,7 @@ export default function App() {
 	if (!loaded) return null;
 
 	const gameModeSearch = appState.containsGameMode();
-	const gameMode = gameModeSearch ? gameModeSearch.current as GameModeType : undefined;
+	const gameMode = gameModeSearch ? gameModeSearch.current : undefined;
 	
 	return (
 		<Animated.View entering={FadeIn} exiting={FadeOut} style={styles.container}>

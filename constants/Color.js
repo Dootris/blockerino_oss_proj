@@ -6,21 +6,9 @@ export const cssColors = {
     spaceGray: "rgb(90, 90, 90)"
 }
 
-export interface Color {
-    r: number,
-    g: number,
-    b: number
-}
-
-export interface HSLColor {
-    h: number,
-    s: number,
-    l: number
-}
-
-export function hslToRgb({ h, s, l }: HSLColor): Color {
+export function hslToRgb({ h, s, l }) {
     'worklet';
-    const f = (n: number) => {
+    const f = (n) => {
         const k = (n + h / 30) % 12;
         const a = s * Math.min(l, 1 - l);
         return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
@@ -28,7 +16,7 @@ export function hslToRgb({ h, s, l }: HSLColor): Color {
     return { r: f(0), g: f(8), b: f(4) };
 }
 
-export function rgbToHsl({ r, g, b }: Color): HSLColor {
+export function rgbToHsl({ r, g, b }) {
     'worklet';
     r /= 255, g /= 255, b /= 255;
     const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -50,13 +38,13 @@ export function rgbToHsl({ r, g, b }: Color): HSLColor {
     return { h, s, l };
 }
 
-export function colorToHex(color: Color | null): string {
+export function colorToHex(color) {
     'worklet';
     if (color == null) {
         return '#000000';
     }
 
-    const toHex = (value: number) => {
+    const toHex = (value) => {
         const clamped = Math.max(0, Math.min(255, value));
         return clamped.toString(16).padStart(2, '0');
     };
@@ -64,8 +52,8 @@ export function colorToHex(color: Color | null): string {
     return `#${toHex(color.r)}${toHex(color.g)}${toHex(color.b)}`;
 }
 
-export function colorLerp(a: Color, b: Color, t: number): Color {
-    const lerp = (a: number, b: number, t: number) => {
+export function colorLerp(a, b, t) {
+    const lerp = (a, b, t) => {
       return a + (b - a) * t;
     };
     return {

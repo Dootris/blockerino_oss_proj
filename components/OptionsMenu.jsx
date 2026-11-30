@@ -1,6 +1,6 @@
 import { cssColors } from "@/constants/Color";
-import { MenuStateType, useAppState, useAppStateValue } from "@/hooks/useAppState";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { MenuStateType, useAppState } from "@/hooks/useAppState";
+import { StyleSheet, Text, View } from "react-native";
 import SimplePopupView from "./SimplePopupView";
 import StylizedButton from "./StylizedButton";
 
@@ -15,7 +15,7 @@ export default function OptionsMenu() {
 	</SimplePopupView>
 }
 
-function SettingLabel({title, description, children}: {title: string, description?: string, children?: any}) {
+function SettingLabel({title, description, children}) {
 	return <View style={styles.settingLabelContainer}>
 		<Text style={styles.settingTitle}>{title}</Text>
 		{description && <Text style={styles.settingDesc}>{description}</Text>}

@@ -1,22 +1,14 @@
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
-import Animated, { SharedValue, interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated"
-import { Hand } from "@/constants/Hand";
-import { GameModeType, MenuStateType, useAppState } from "@/hooks/useAppState";
+import Animated, { interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated"
+import { MenuStateType, useAppState } from "@/hooks/useAppState";
 import { getHighScores } from "@/constants/Storage";
-import { Color, colorLerp, colorToHex } from "@/constants/Color";
+import { colorToHex } from "@/constants/Color";
 
 const comboBarGoodColor = colorToHex({r: 0, g: 255, b: 0});
 const comboBarBadColor = colorToHex({r: 255, g: 51, b: 51});
 
-interface GameHudProps {
-	score: SharedValue<number>,
-	combo: SharedValue<number>,
-	lastBrokenLine: SharedValue<number>,
-	hand: SharedValue<Hand>
-}
-
-export function StatsGameHud({ score, combo, lastBrokenLine, hand}: GameHudProps) {
+export function StatsGameHud({ score, combo, lastBrokenLine, hand}) {
 	const [scoreText, setScoreText] = useState("0");
 	const scoreAnimValue = useSharedValue(0); // stores the score, used to interpolate the number for animation
 
@@ -49,14 +41,9 @@ export function StatsGameHud({ score, combo, lastBrokenLine, hand}: GameHudProps
 			<ComboBar lastBrokenLine={lastBrokenLine} handSize={hand.value.length}></ComboBar>
 		</View>
 	</>
-}
-
-interface ComboBarProps {
-	lastBrokenLine: SharedValue<number>,
-	handSize: number
 };
 
-function ComboBar({ lastBrokenLine, handSize }: ComboBarProps) {
+function ComboBar({ lastBrokenLine, handSize }) {
 	const fillPercentage = useSharedValue(100);
 	
 	useAnimatedReaction(() => {
@@ -89,7 +76,7 @@ function ComboBar({ lastBrokenLine, handSize }: ComboBarProps) {
 	);
 };
 
-export function StickyGameHud({gameMode, score}: {gameMode: GameModeType, score: SharedValue<number>}) {
+export function StickyGameHud({gameMode, score}) {
 	const [ highestScore, setHighestScore ] = useState(0);
 	const [ scoreState, setScoreState ] = useState(score.value);
 

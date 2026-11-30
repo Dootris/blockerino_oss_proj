@@ -1,14 +1,5 @@
-import {
-	Board,
-	BoardBlockType,
-	forEachBoardBlock,
-	GRID_BLOCK_SIZE,
-	HITBOX_SIZE,
-	PossibleBoardSpots,
-} from "@/constants/Board";
+import { BoardBlockType, forEachBoardBlock, GRID_BLOCK_SIZE, HITBOX_SIZE } from "@/constants/Board";
 import { colorToHex } from "@/constants/Color";
-import { Hand } from "@/constants/Hand";
-import { randomWithRange } from "@/constants/Math";
 import {
 	createEmptyBlockStyle,
 	createFilledBlockStyle,
@@ -16,29 +7,13 @@ import {
 import { useDroppable } from "@mgcrea/react-native-dnd";
 import { useEffect } from "react";
 import { StyleSheet } from "react-native";
-import Animated, {
-	SharedValue,
-	runOnJS,
-	useAnimatedReaction,
-	useAnimatedStyle,
-	useSharedValue,
-	withDelay,
-	withSequence,
-	withTiming,
-} from "react-native-reanimated";
+import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
 
-interface BlockGridProps {
-	board: SharedValue<Board>;
-	possibleBoardDropSpots: SharedValue<PossibleBoardSpots>;
-	hand: SharedValue<Hand>
-	draggingPiece: SharedValue<number | null>
-}
-
-function encodeDndId(x: number, y: number): string {
+function encodeDndId(x, y) {
 	return `${x},${y}`;
 }
 
-function createBlockStyle(x: number, y: number, board: SharedValue<Board>): any {
+function createBlockStyle(x, y, board) {
     const boardSize = board.value.length;
     const loadBlockFlash = useSharedValue(0);
     const placedBlockFall = useSharedValue(0);
@@ -116,7 +91,7 @@ function createBlockStyle(x: number, y: number, board: SharedValue<Board>): any 
             }
         }
 
-        let style: any = createEmptyBlockStyle();
+        let style = createEmptyBlockStyle();
         if (block.blockType == BoardBlockType.FILLED || block.blockType == BoardBlockType.HOVERED) {
             style = {
                 ...createFilledBlockStyle(block.color),
@@ -144,8 +119,8 @@ export default function BlockGrid({
 	possibleBoardDropSpots,
 	draggingPiece,
 	hand
-}: BlockGridProps) {
-	const blockElements: any[] = [];
+}) {
+	const blockElements = [];
 	const boardLength = board.value.length;
 	forEachBoardBlock(board.value, (_block, x, y) => {
 		const blockStyle = createBlockStyle(x, y, board);
@@ -158,7 +133,7 @@ export default function BlockGrid({
 		blockElements.push(
 			<Animated.View
 				key={`av${x},${y}`}
-				style={[styles.emptyBlock, blockPositionStyle as any, blockStyle]}
+				style={[styles.emptyBlock, blockPositionStyle, blockStyle]}
 			>
 				<BlockDroppable
 					x={x}
@@ -171,14 +146,14 @@ export default function BlockGrid({
 	});
 	
 	const gridStyle = useAnimatedStyle(() => {
-		let style: any;
+		let style;
 		if (draggingPiece.value == null) {
 			style = {
 				borderColor: 'white'
 			}
 		} else {
 			style = {
-				borderColor: colorToHex(hand.value[draggingPiece.value!]!.color)
+				borderColor: colorToHex(hand.value[draggingPiece.value].color)
 			}
 		}
 		return style;
@@ -200,14 +175,6 @@ export default function BlockGrid({
 	);
 }
 
-interface BlockDroppableProps {
-	children?: any;
-	x: number;
-	y: number;
-	style: any;
-	possibleBoardDropSpots: SharedValue<PossibleBoardSpots>;
-}
-
 function BlockDroppable({
 	children,
 	x,
@@ -215,7 +182,7 @@ function BlockDroppable({
 	style,
 	possibleBoardDropSpots,
 	...otherProps
-}: BlockDroppableProps) {
+}) {
 	const id = `${x},${y}`;
 	const { props, activeId } = useDroppable({
 		id,
@@ -231,7 +198,7 @@ function BlockDroppable({
 		// after returning a style within useAnimatedStyle on the UI thread
 		// 20ms should be good (> 1000ms/60)
 		setTimeout(() => {
-			(props.onLayout as any)(null);
+			props.onLayout(null);
 		}, 1000 / 60);
 	};
 

@@ -1,20 +1,20 @@
-import { PieceData, getBlockCount } from '@/constants/Piece';
-import { DndProvider, DndProviderProps, Rectangle } from '@mgcrea/react-native-dnd';
-import React, { DependencyList, useEffect, useRef } from 'react';
+import { getBlockCount } from '@/constants/Piece';
+import { DndProvider } from '@mgcrea/react-native-dnd';
+import React, { useEffect } from 'react';
 import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { ReduceMotion, runOnJS, useSharedValue } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { BoardBlockType, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, PossibleBoardSpots, XYPoint, breakLines, clearHoverBlocks, createPossibleBoardSpots, emptyPossibleBoardSpots, newEmptyBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/constants/Board';
+import { BoardBlockType, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, breakLines, clearHoverBlocks, createPossibleBoardSpots, emptyPossibleBoardSpots, newEmptyBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/constants/Board';
 import { StatsGameHud, StickyGameHud } from '@/components/game/GameHud';
 import BlockGrid from '@/components/game/BlockGrid';
 import { createRandomHand, createRandomHandWorklet } from '@/constants/Hand';
 import HandPieces from '@/components/game/HandPieces';
 import { GameModeType } from '@/hooks/useAppState';
-import { createHighScore, HighScoreId, updateHighScore } from '@/constants/Storage';
+import { createHighScore, updateHighScore } from '@/constants/Storage';
 
 // layout = active/dragging
-const pieceOverlapsRectangle = (layout: Rectangle, other: Rectangle) => {
+const pieceOverlapsRectangle = (layout, other) => {
 	"worklet";
 	if (other.width == 0 && other.height == 0) {
 		return false;
@@ -38,12 +38,12 @@ const SPRING_CONFIG_MISSED_DRAG = {
 	reduceMotion: ReduceMotion.Never,
 }
 
-function decodeDndId(id: string): XYPoint {
+function decodeDndId(id) {
 	"worklet";
 	return {x: Number(id[0]), y: Number(id[2])}
 }
 
-function impactAsyncHelper(style: Haptics.ImpactFeedbackStyle) {
+function impactAsyncHelper(style) {
 	Haptics.impactAsync(style);
 }
 
@@ -52,19 +52,19 @@ function runPiecePlacedHaptic() {
 	runOnJS(impactAsyncHelper)(Haptics.ImpactFeedbackStyle.Light);
 }
 
-export const Game = (({gameMode}: {gameMode: GameModeType}) => {
+export const Game = (({gameMode}) => {
 	const boardLength = gameMode == GameModeType.Chaos ? 10 : 8;
 	const handSize = gameMode == GameModeType.Chaos ? 5 : 3;
 	const board = useSharedValue(newEmptyBoard(boardLength));
-	const draggingPiece = useSharedValue<number | null>(null);
-	const possibleBoardDropSpots = useSharedValue<PossibleBoardSpots>(JS_emptyPossibleBoardSpots(boardLength));
+	const draggingPiece = useSharedValue(null);
+	const possibleBoardDropSpots = useSharedValue(JS_emptyPossibleBoardSpots(boardLength));
 	const hand = useSharedValue(createRandomHand(handSize));
 	const score = useSharedValue(0);
 	const combo = useSharedValue(0);
 	// How many moves ago was the last broken line?
 	const lastBrokenLine = useSharedValue(0);
 
-	const scoreStorageId = useSharedValue<HighScoreId | undefined>(undefined);
+	const scoreStorageId = useSharedValue(undefined);
 
 	useEffect(() => {
 		if (scoreStorageId.value != undefined)
@@ -74,7 +74,7 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 		});
 	}, [scoreStorageId]);
 
-	const handleDragEnd: DndProviderProps["onDragEnd"] = ({ active, over }) => {
+	const handleDragEnd = ({ active, over }) => {
 		"worklet";
 		if (over) {
 			if (draggingPiece.value == null) {
@@ -83,7 +83,7 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 
 			const dropIdStr = over.id.toString();
 			const {x: dropX, y: dropY} = decodeDndId(dropIdStr);
-			const piece: PieceData = hand.value[draggingPiece.value!]!;
+			const piece = hand.value[draggingPiece.value];
 
 			// the block is gonna fit, let's place the block
 			// we'll do the haptics now
@@ -108,10 +108,10 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 				}
 			}
 			if (scoreStorageId)
-				runOnJS(updateHighScore)(scoreStorageId.value!, {score: score.value, date: new Date().getTime(), type: gameMode});
+				runOnJS(updateHighScore)(scoreStorageId.value, {score: score.value, date: new Date().getTime(), type: gameMode});
 			
 			const newHand = [...hand.value];
-			newHand[draggingPiece.value!] = null;
+			newHand[draggingPiece.value] = null;
 
 			// is hand empty?
 			let empty = true
@@ -134,7 +134,7 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 		possibleBoardDropSpots.value = emptyPossibleBoardSpots(boardLength);
 	};
 
-	const handleBegin: DndProviderProps["onBegin"] = (event, meta) => {
+	const handleBegin = (event, meta) => {
 		"worklet";
 		const handIndex = Number(meta.activeId.toString());
 		if (hand.value[handIndex] != null) {
@@ -143,14 +143,14 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 		}
 	};
 
-	const handleFinalize: DndProviderProps["onFinalize"] = ({ state }) => {
+	const handleFinalize = ({ state }) => {
 		"worklet";
 		if (state !== State.END) {
 			draggingPiece.value = null;
 		}
 	};
 
-	const handleUpdate: DndProviderProps["onUpdate"] = (event, {activeId, activeLayout, droppableActiveId}) => {
+	const handleUpdate = (event, {activeId, activeLayout, droppableActiveId}) => {
 		"worklet";
 		if (!droppableActiveId) {
 			board.value = clearHoverBlocks([...board.value]);
@@ -163,7 +163,7 @@ export const Game = (({gameMode}: {gameMode: GameModeType}) => {
 
 		const dropIdStr = droppableActiveId.toString();
 		const {x: dropX, y: dropY} = decodeDndId(dropIdStr);
-		const piece: PieceData = hand.value[draggingPiece.value!]!;
+		const piece = hand.value[draggingPiece.value];
 
 		const newBoard = clearHoverBlocks([...board.value]);
 		updateHoveredBreaks(newBoard, piece, dropX, dropY);
