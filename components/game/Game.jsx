@@ -5,7 +5,7 @@ import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { ReduceMotion, runOnJS, useSharedValue } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { BoardBlockType, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, breakLines, clearHoverBlocks, createPossibleBoardSpots, emptyPossibleBoardSpots, newEmptyBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/constants/Board';
+import { BoardBlockType, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, breakLines, clearHoverBlocks, createPossibleBoardSpots, emptyPossibleBoardSpots, findLandingY, newEmptyBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/constants/Board';
 import { StatsGameHud, StickyGameHud } from '@/components/game/GameHud';
 import BlockGrid from '@/components/game/BlockGrid';
 import { createRandomHand, createRandomHandWorklet } from '@/constants/Hand';
@@ -40,7 +40,8 @@ const SPRING_CONFIG_MISSED_DRAG = {
 
 function decodeDndId(id) {
 	"worklet";
-	return {x: Number(id[0]), y: Number(id[2])}
+	const parts = id.split(",");
+	return {x: Number(parts[0]), y: Number(parts[1])}
 }
 
 function impactAsyncHelper(style) {
@@ -53,11 +54,12 @@ function runPiecePlacedHaptic() {
 }
 
 export const Game = (({gameMode}) => {
-	const boardLength = gameMode == GameModeType.Chaos ? 10 : 8;
+	const boardWidth = gameMode == GameModeType.Chaos ? 10 : 8;
+	const boardHeight = gameMode == GameModeType.Chaos ? 16 : 14;
 	const handSize = gameMode == GameModeType.Chaos ? 5 : 3;
-	const board = useSharedValue(newEmptyBoard(boardLength));
+	const board = useSharedValue(newEmptyBoard(boardWidth, boardHeight));
 	const draggingPiece = useSharedValue(null);
-	const possibleBoardDropSpots = useSharedValue(JS_emptyPossibleBoardSpots(boardLength));
+	const possibleBoardDropSpots = useSharedValue(JS_emptyPossibleBoardSpots(boardWidth, boardHeight));
 	const hand = useSharedValue(createRandomHand(handSize));
 	const score = useSharedValue(0);
 	const combo = useSharedValue(0);
@@ -91,7 +93,9 @@ export const Game = (({gameMode}) => {
 				runPiecePlacedHaptic();
 
 			const newBoard = clearHoverBlocks([...board.value]);
-			placePieceOntoBoard(newBoard, piece, dropX, dropY, BoardBlockType.FILLED)
+
+			const landingY = findLandingY(newBoard, piece, dropX, dropY);
+			placePieceOntoBoard(newBoard, piece, dropX, landingY, BoardBlockType.FILLED)
 			const linesBroken = breakLines(newBoard);
 			// add score from placing block
 			const pieceBlockCount = getBlockCount(piece);
@@ -100,7 +104,7 @@ export const Game = (({gameMode}) => {
 				lastBrokenLine.value = 0;
 				combo.value += linesBroken;
 				// line break score + combo multiplier stuff
-				score.value += linesBroken * boardLength * (combo.value / 2) * pieceBlockCount;
+				score.value += linesBroken * boardWidth * (combo.value / 2) * pieceBlockCount;
 			} else {
 				lastBrokenLine.value++;
 				if (lastBrokenLine.value >= handSize) {
@@ -131,7 +135,7 @@ export const Game = (({gameMode}) => {
 			board.value = clearHoverBlocks([...board.value]);
 		}
 		draggingPiece.value = null;
-		possibleBoardDropSpots.value = emptyPossibleBoardSpots(boardLength);
+		possibleBoardDropSpots.value = emptyPossibleBoardSpots(boardWidth, boardHeight);
 	};
 
 	const handleBegin = (event, meta) => {
@@ -166,7 +170,8 @@ export const Game = (({gameMode}) => {
 		const piece = hand.value[draggingPiece.value];
 
 		const newBoard = clearHoverBlocks([...board.value]);
-		updateHoveredBreaks(newBoard, piece, dropX, dropY);
+		const landingY = findLandingY(newBoard, piece, dropX, dropY);
+		updateHoveredBreaks(newBoard, piece, dropX, landingY);
 
 		board.value = newBoard
 	}
