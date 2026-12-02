@@ -1,11 +1,11 @@
 // src/features/todo/components/TodoScreen.jsx
 // 투두 화면 UI (모바일 세로 레이아웃)
-// - 지금은 화면 안 useState + 샘플 데이터로만 동작함
-// - TODO(#20): toggle/add 로직을 domain/todo.js 함수로 교체
-// - TODO(#21): 처음 불러오기/저장을 infrastructure/todoStorage.js로 연결
-import React, { useState } from "react";
+// - 상태는 화면 안 useState, 로직은 domain/todo.js
+// - 처음 열릴 때 todoStorage에서 불러오고, todos가 바뀔 때마다 저장
+import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView, Image, StyleSheet } from "react-native";
-import { addTodo, toggleTodo, countDone } from "../domain/todo";
+import { addTodo, toggleTodo, removeTodo, countDone } from "../domain/todo";
+import { loadTodos, saveTodos } from "../../../infrastructure/todoStorage";
 
 const TILE = {
   grass: require("../../../../assets/images/tiles/grass.png"),
@@ -28,22 +28,41 @@ const C = {
   orange: "#F59E5B",
 };
 
-const SAMPLE_TODOS = [
-  { id: "1", text: "컴퓨터비전 프로젝트 정리", meta: "마감: 오늘", done: true },
-  { id: "2", text: "컴구 기말 개념 정리", meta: "마감: 12월 5일", done: false },
-  { id: "3", text: "이산수학 서술형 연습 5문제", meta: "마감: 12월 4일", done: false },
-  { id: "4", text: "운동 30분", meta: "반복: 매일", done: false },
-];
-
 const REWARD_SLOTS = 3;
 
 export default function TodoScreen({ onNavigate }) {
-  const [todos, setTodos] = useState(SAMPLE_TODOS);
+  const [todos, setTodos] = useState([]);
   const [draft, setDraft] = useState("");
+  // 불러오기가 끝나기 전에는 저장하지 않기 위한 표시
+  const [loaded, setLoaded] = useState(false);
+
+  // 처음 열릴 때 한 번 불러오기
+  useEffect(() => {
+    let cancelled = false;
+    loadTodos()
+      .then((stored) => {
+        if (cancelled) return;
+        // 불러오는 동안 추가한 항목이 있으면 뒤에 이어 붙임
+        setTodos((prev) => [...stored, ...prev]);
+        setLoaded(true);
+      })
+      .catch((e) => console.warn("투두 불러오기 실패", e));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // todos가 바뀔 때마다 저장 (불러오기 완료 후에만)
+  useEffect(() => {
+    if (!loaded) return;
+    saveTodos(todos).catch((e) => console.warn("투두 저장 실패", e));
+  }, [todos, loaded]);
 
   const doneCount = countDone(todos);
 
   const handleToggle = (id) => setTodos((prev) => toggleTodo(prev, id));
+
+  const handleRemove = (id) => setTodos((prev) => removeTodo(prev, id));
 
   const handleAdd = () => {
     if (!draft.trim()) return;
@@ -75,7 +94,12 @@ export default function TodoScreen({ onNavigate }) {
 
           <View style={s.list}>
             {todos.map((todo) => (
-              <TodoRow key={todo.id} todo={todo} onToggle={() => handleToggle(todo.id)} />
+              <TodoRow
+                key={todo.id}
+                todo={todo}
+                onToggle={() => handleToggle(todo.id)}
+                onRemove={() => handleRemove(todo.id)}
+              />
             ))}
           </View>
 
@@ -192,7 +216,7 @@ function Frame({ children, style }) {
   );
 }
 
-function TodoRow({ todo, onToggle }) {
+function TodoRow({ todo, onToggle, onRemove }) {
   return (
     <View style={s.row}>
       <Pressable
@@ -212,6 +236,15 @@ function TodoRow({ todo, onToggle }) {
         <Text style={s.rowMeta}>· {todo.meta}</Text>
       </View>
       {todo.done && <Image source={TILE.gold} style={s.rowReward} />}
+      <Pressable
+        onPress={onRemove}
+        style={s.removeButton}
+        accessibilityRole="button"
+        accessibilityLabel={`${todo.text} 삭제`}
+        hitSlop={8}
+      >
+        <Text style={s.removeButtonText}>✕</Text>
+      </Pressable>
     </View>
   );
 }
@@ -361,6 +394,16 @@ const s = StyleSheet.create({
   rowTextDone: { color: C.sub, textDecorationLine: "line-through" },
   rowMeta: { fontSize: 12, color: C.sub, marginTop: 2 },
   rowReward: { width: 26, height: 26 },
+  removeButton: {
+    width: 30,
+    height: 30,
+    backgroundColor: C.inset,
+    borderWidth: 3,
+    borderColor: C.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removeButtonText: { fontSize: 16, fontWeight: "900", color: C.sub },
 
   inputRow: {
     flexDirection: "row",
