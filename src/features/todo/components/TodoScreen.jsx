@@ -5,6 +5,7 @@
 // - TODO(#21): 처음 불러오기/저장을 infrastructure/todoStorage.js로 연결
 import React, { useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView, Image, StyleSheet } from "react-native";
+import { addTodo, toggleTodo, countDone } from "../domain/todo";
 
 const TILE = {
   grass: require("../../../../assets/images/tiles/grass.png"),
@@ -40,15 +41,14 @@ export default function TodoScreen({ onNavigate }) {
   const [todos, setTodos] = useState(SAMPLE_TODOS);
   const [draft, setDraft] = useState("");
 
-  const doneCount = todos.filter((t) => t.done).length;
+  const doneCount = countDone(todos);
 
-  const toggleTodo = (id) =>
-    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+  const handleToggle = (id) => setTodos((prev) => toggleTodo(prev, id));
 
-  const addTodo = () => {
-    const text = draft.trim();
-    if (!text) return;
-    setTodos((prev) => [...prev, { id: String(Date.now()), text, meta: "새 할 일", done: false }]);
+  const handleAdd = () => {
+    if (!draft.trim()) return;
+    const id = String(Date.now());
+    setTodos((prev) => addTodo(prev, draft, id));
     setDraft("");
   };
 
@@ -75,7 +75,7 @@ export default function TodoScreen({ onNavigate }) {
 
           <View style={s.list}>
             {todos.map((todo) => (
-              <TodoRow key={todo.id} todo={todo} onToggle={() => toggleTodo(todo.id)} />
+              <TodoRow key={todo.id} todo={todo} onToggle={() => handleToggle(todo.id)} />
             ))}
           </View>
 
@@ -85,12 +85,12 @@ export default function TodoScreen({ onNavigate }) {
               style={s.input}
               value={draft}
               onChangeText={setDraft}
-              onSubmitEditing={addTodo}
+              onSubmitEditing={handleAdd}
               placeholder="할 일을 추가하세요..."
               placeholderTextColor={C.sub}
               returnKeyType="done"
             />
-            <Pressable style={s.addButton} onPress={addTodo} accessibilityLabel="할 일 추가">
+            <Pressable style={s.addButton} onPress={handleAdd} accessibilityLabel="할 일 추가">
               <Text style={s.addButtonText}>등록</Text>
             </Pressable>
           </View>
