@@ -1,10 +1,10 @@
-import { getHighScores } from "@/constants/Storage";
-import SimplePopupView from "./SimplePopupView";
+import { getHighScores } from "@/src/infrastructure/Storage";
+import SimplePopupView from "@/src/shared/components/SimplePopupView";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import StylizedButton from "./StylizedButton";
-import { cssColors } from "@/constants/Color";
-import { GameModeType, useSetAppState } from "@/hooks/useAppState";
+import StylizedButton from "@/src/shared/components/StylizedButton";
+import { cssColors } from "@/src/shared/utils/Color";
+import { GameModeType, useSetAppState } from "@/src/features/state/useAppState";
 
 export default function HighScores() {
     const [ setAppState, _appendAppState, popAppState ] = useSetAppState();

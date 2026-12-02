@@ -1,5 +1,5 @@
-import { DRAG_JUMP_LENGTH, GRID_BLOCK_SIZE, HAND_BLOCK_SIZE } from "@/constants/Board";
-import { createFilledBlockStyle } from "@/constants/Piece";
+import { DRAG_JUMP_LENGTH, GRID_BLOCK_SIZE, HAND_BLOCK_SIZE } from "@/src/features/game/domain/Board";
+import { createFilledBlockStyle } from "@/src/features/game/domain/Piece";
 import { useDraggable } from "@mgcrea/react-native-dnd";
 import { StyleSheet, View } from "react-native";
 import Animated, { runOnJS, useAnimatedStyle } from "react-native-reanimated";

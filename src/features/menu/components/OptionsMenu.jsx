@@ -1,8 +1,8 @@
-import { cssColors } from "@/constants/Color";
-import { MenuStateType, useAppState } from "@/hooks/useAppState";
+import { cssColors } from "@/src/shared/utils/Color";
+import { MenuStateType, useAppState } from "@/src/features/state/useAppState";
 import { StyleSheet, Text, View } from "react-native";
-import SimplePopupView from "./SimplePopupView";
-import StylizedButton from "./StylizedButton";
+import SimplePopupView from "../../../shared/components/SimplePopupView";
+import StylizedButton from "../../../shared/components/StylizedButton";
 
 export default function OptionsMenu() {
 	const [ appState, setAppState, _appendAppState, popAppState ] = useAppState();

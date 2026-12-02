@@ -1,9 +1,9 @@
-import { BoardBlockType, forEachBoardBlock, GRID_BLOCK_SIZE, HITBOX_SIZE } from "@/constants/Board";
-import { colorToHex } from "@/constants/Color";
+import { BoardBlockType, forEachBoardBlock, GRID_BLOCK_SIZE, HITBOX_SIZE } from "@/src/features/game/domain/Board";
+import { colorToHex } from "@/src/shared/utils/Color";
 import {
 	createEmptyBlockStyle,
 	createFilledBlockStyle,
-} from "@/constants/Piece";
+} from "@/src/features/game/domain/Piece";
 import { useDroppable } from "@mgcrea/react-native-dnd";
 import { useEffect } from "react";
 import { StyleSheet } from "react-native";
