@@ -4,6 +4,7 @@ export const MenuStateType = {
 	MENU: 'menu',
 	OPTIONS: 'options',
 	HIGH_SCORES: 'highscores',
+	TODO: 'todo',
 };
 
 export const GameModeType = {

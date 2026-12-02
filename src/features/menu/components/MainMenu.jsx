@@ -73,6 +73,9 @@ export default function MainMenu() {
 		<MainButton onClick = {() => {
 			appendAppState(MenuStateType.OPTIONS)
 		}} backgroundColor={cssColors.green} title={"Options"} />
+		<MainButton onClick = {() => {
+			appendAppState(MenuStateType.TODO)
+		}} backgroundColor={cssColors.spaceGray} title={"TODO"} textStyle={{ color: "white" }} />
 
 		<Animated.Text entering={FadeIn} style={styles.footer}>
 			beta version
