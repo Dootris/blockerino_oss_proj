@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { BounceInUp, Easing, FadeIn, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
-import { MenuStateType, useSetAppState } from "@/hooks/useAppState";
-import { cssColors } from "@/constants/Color";
-import { GameModeType } from '@/hooks/useAppState';
-import { PieceView } from "./PieceView";
+import { MenuStateType, useSetAppState } from "@/src/features/state/useAppState";
+import { cssColors } from "@/src/shared/utils/Color";
+import { GameModeType } from '@/src/features/state/useAppState';
+import { PieceView } from "@/src/features/game/components/PieceView";
 
 const logoBPiece = {
 	matrix: [

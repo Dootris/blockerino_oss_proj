@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { createFilledBlockStyle } from "@/constants/Piece";
+import { createFilledBlockStyle } from "@/src/features/game/domain/Piece";
 
 export function PieceView({piece, blockSize, style}) {
     const pieceHeight = piece.matrix.length;

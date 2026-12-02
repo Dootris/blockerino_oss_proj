@@ -1,17 +1,17 @@
-import { getBlockCount } from '@/constants/Piece';
+import { getBlockCount } from '@/src/features/game/domain/Piece';
 import { DndProvider } from '@mgcrea/react-native-dnd';
 import React, { useEffect } from 'react';
 import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { ReduceMotion, runOnJS, useSharedValue } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { BoardBlockType, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, breakLines, clearHoverBlocks, createPossibleBoardSpots, emptyPossibleBoardSpots, findLandingY, newEmptyBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/constants/Board';
-import { StatsGameHud, StickyGameHud } from '@/components/game/GameHud';
-import BlockGrid from '@/components/game/BlockGrid';
-import { createRandomHand, createRandomHandWorklet } from '@/constants/Hand';
-import HandPieces from '@/components/game/HandPieces';
-import { GameModeType } from '@/hooks/useAppState';
-import { createHighScore, updateHighScore } from '@/constants/Storage';
+import { BoardBlockType, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, breakLines, clearHoverBlocks, createPossibleBoardSpots, emptyPossibleBoardSpots, findLandingY, newEmptyBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/src/features/game/domain/Board';
+import { StatsGameHud, StickyGameHud } from '@/src/features/game/components/GameHud';
+import BlockGrid from '@/src/features/game/components/BlockGrid';
+import { createRandomHand, createRandomHandWorklet } from '@/src/features/game/domain/Hand';
+import HandPieces from '@/src/features/game/components/HandPieces';
+import { GameModeType } from '@/src/features/state/useAppState';
+import { createHighScore, updateHighScore } from '@/src/infrastructure/Storage';
 
 // layout = active/dragging
 const pieceOverlapsRectangle = (layout, other) => {

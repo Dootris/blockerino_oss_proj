@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import Animated, { interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated"
-import { MenuStateType, useAppState } from "@/hooks/useAppState";
-import { getHighScores } from "@/constants/Storage";
-import { colorToHex } from "@/constants/Color";
+import { MenuStateType, useAppState } from "@/src/features/state/useAppState";
+import { getHighScores } from "@/src/infrastructure/Storage";
+import { colorToHex } from "@/src/shared/utils/Color";
 
 const comboBarGoodColor = colorToHex({r: 0, g: 255, b: 0});
 const comboBarBadColor = colorToHex({r: 255, g: 51, b: 51});

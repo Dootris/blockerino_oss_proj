@@ -1,4 +1,4 @@
-import { getRandomPiece } from "@/constants/Piece";
+import { getRandomPiece } from "@/src/features/game/domain/Piece";
 import React from "react";
 import { useEffect, useState } from "react";
 import { Dimensions } from "react-native";

@@ -1,4 +1,4 @@
-import { colorToHex } from "./Color";
+import { colorToHex } from "@/src/shared/utils/Color";
 
 export const piecesData = [
 	// L-shape

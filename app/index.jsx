@@ -8,13 +8,13 @@ import Animated, {
 	ReanimatedLogLevel,
 	configureReanimatedLogger,
 } from "react-native-reanimated";
-import Game from "@/components/game/Game";
+import Game from "@/src/features/game/components/Game";
 import React from "react";
-import OptionsMenu from "@/components/OptionsMenu";
-import { MenuStateType, useAppState } from "@/hooks/useAppState";
-import MainMenu from "@/components/MainMenu";
-import HighScores from "@/components/HighScoresMenu";
-import { PieceParticle } from "@/components/PieceParticle";
+import OptionsMenu from "@/src/features/menu/components/OptionsMenu";
+import { MenuStateType, useAppState } from "@/src/features/state/useAppState";
+import MainMenu from "@/src/features/menu/components/MainMenu";
+import HighScores from "@/src/features/menu/components/HighScoresMenu";
+import { PieceParticle } from "@/src/features/game/components/PieceParticle";
 
 configureReanimatedLogger({
 	level: ReanimatedLogLevel.warn,
