@@ -8,9 +8,16 @@ import { colorToHex } from "@/src/shared/utils/Color";
 const comboBarGoodColor = colorToHex({r: 0, g: 255, b: 0});
 const comboBarBadColor = colorToHex({r: 255, g: 51, b: 51});
 
-export function StatsGameHud({ score, combo, lastBrokenLine, hand}) {
+export function StatsGameHud({ score, combo, lastBrokenLine, hand, depth}) {
 	const [scoreText, setScoreText] = useState("0");
 	const scoreAnimValue = useSharedValue(0); // stores the score, used to interpolate the number for animation
+	const [depthText, setDepthText] = useState("0");
+
+	useAnimatedReaction(() => {
+		return depth.value;
+	}, (current, _prev) => {
+		runOnJS(setDepthText)(String(current));
+	})
 
 	useAnimatedReaction(() => {
 		return score.value;
@@ -37,6 +44,7 @@ export function StatsGameHud({ score, combo, lastBrokenLine, hand}) {
 					textShadowRadius: 10,
 					alignSelf: 'center'
 				}}>{scoreText}</Text>
+				<Text style={styles.depthText}>깊이 {depthText}m</Text>
 			</View>
 			<ComboBar lastBrokenLine={lastBrokenLine} handSize={hand.value.length}></ComboBar>
 		</View>
@@ -111,6 +119,12 @@ function SettingsButton() {
 }
 
 const styles = StyleSheet.create({
+		depthText: {
+		color: 'white',
+		fontFamily: 'Silkscreen',
+		fontSize: 20,
+		alignSelf: 'center'
+	},
 	settingsButton: {
 		width: 50,
 		height: 50,
