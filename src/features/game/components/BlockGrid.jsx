@@ -13,7 +13,7 @@ function encodeDndId(x, y) {
 	return `${x},${y}`;
 }
 
-function createBlockStyle(x, y, board) {
+function createBlockStyle(x, y, board, visibleHeight) {
     const boardSize = board.value.length;
     const loadBlockFlash = useSharedValue(0);
     const placedBlockFall = useSharedValue(0);
@@ -62,6 +62,10 @@ function createBlockStyle(x, y, board) {
 
     const animatedStyle = useAnimatedStyle(() => {
         const block = board.value[y][x];
+
+        if (y >= visibleHeight.value) {
+            return {...createEmptyBlockStyle(), opacity: 0, transform: []};
+        }
         
         if (block.blockType == BoardBlockType.EMPTY && loadBlockFlash.value != 0) {
             return {
@@ -108,7 +112,7 @@ function createBlockStyle(x, y, board) {
             };
         }
 
-        return {...style, transform: []};
+        return {opacity: 1, ...style, transform: []};
     });
     
     return animatedStyle;
@@ -118,13 +122,13 @@ export default function BlockGrid({
 	board,
 	possibleBoardDropSpots,
 	draggingPiece,
-	hand
+	hand,
+	visibleHeight
 }) {
 	const blockElements = [];
-	const boardHeight = board.value.length;
 	const boardWidth = board.value[0].length;
 	forEachBoardBlock(board.value, (_block, x, y) => {
-		const blockStyle = createBlockStyle(x, y, board);
+		const blockStyle = createBlockStyle(x, y, board, visibleHeight);
 		const blockPositionStyle = {
 			position: "absolute",
 			top: y * GRID_BLOCK_SIZE,
@@ -157,6 +161,7 @@ export default function BlockGrid({
 				borderColor: colorToHex(hand.value[draggingPiece.value].color)
 			}
 		}
+		style.height = withTiming(GRID_BLOCK_SIZE * visibleHeight.value + 6);
 		return style;
 	});
 	
@@ -166,7 +171,6 @@ export default function BlockGrid({
 				styles.grid,
 				{
 					width: GRID_BLOCK_SIZE * boardWidth + 6,
-					height: GRID_BLOCK_SIZE * boardHeight + 6,
 				},
 				gridStyle
 			]}
