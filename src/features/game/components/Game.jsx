@@ -57,10 +57,12 @@ export const Game = (({gameMode}) => {
 	const boardWidth = gameMode == GameModeType.Chaos ? 10 : 8;
 	const boardHeight = gameMode == GameModeType.Chaos ? 16 : 14;
 	const handSize = gameMode == GameModeType.Chaos ? 5 : 3;
-	const board = useSharedValue(newEmptyBoard(boardWidth, boardHeight));
+	const board = useSharedValue(newStartBoard(boardWidth, boardHeight));
+	const visibleHeight = useSharedValue(START_VISIBLE_HEIGHT);
+	const depth = useSharedValue(0);
 	const draggingPiece = useSharedValue(null);
 	const possibleBoardDropSpots = useSharedValue(JS_emptyPossibleBoardSpots(boardWidth, boardHeight));
-	const hand = useSharedValue(createRandomHand(handSize));
+	const hand = useSharedValue(createRandomHand(handSize, START_EMPTY_ROWS));
 	const score = useSharedValue(0);
 	const combo = useSharedValue(0);
 	// How many moves ago was the last broken line?
@@ -94,9 +96,19 @@ export const Game = (({gameMode}) => {
 
 			const newBoard = clearHoverBlocks([...board.value]);
 
-			const landingY = findLandingY(newBoard, piece, dropX, dropY);
-			placePieceOntoBoard(newBoard, piece, dropX, landingY, BoardBlockType.FILLED)
-			const linesBroken = breakLines(newBoard);
+			placePieceOntoBoard(newBoard, piece, dropX, dropY, BoardBlockType.FILLED);
+			applyGravity(newBoard, visibleHeight.value);
+
+			let linesBroken = 0;
+			let brokenRows = breakLines(newBoard, visibleHeight.value);
+			while (brokenRows.length > 0) {
+				linesBroken += brokenRows.length;
+				depth.value += brokenRows.length;
+				visibleHeight.value = digDown(newBoard, brokenRows, visibleHeight.value, depth.value);
+				applyGravity(newBoard, visibleHeight.value);
+				brokenRows = breakLines(newBoard, visibleHeight.value);
+			}
+
 			// add score from placing block
 			const pieceBlockCount = getBlockCount(piece);
 			score.value += pieceBlockCount;
@@ -126,7 +138,8 @@ export const Game = (({gameMode}) => {
 				}
 			}
 			if (empty) {
-				hand.value = createRandomHandWorklet(handSize);
+				const maxPieceHeight = Math.max(1, countEmptyTopRows(newBoard, visibleHeight.value));
+				hand.value = createRandomHandWorklet(handSize, maxPieceHeight);
 			} else {
 				hand.value = newHand;
 			}
@@ -143,7 +156,7 @@ export const Game = (({gameMode}) => {
 		const handIndex = Number(meta.activeId.toString());
 		if (hand.value[handIndex] != null) {
 			draggingPiece.value = handIndex;
-			possibleBoardDropSpots.value = createPossibleBoardSpots(board.value, hand.value[handIndex]);
+			possibleBoardDropSpots.value = createPossibleBoardSpots(board.value, hand.value[handIndex], visibleHeight.value);
 		}
 	};
 
@@ -170,8 +183,7 @@ export const Game = (({gameMode}) => {
 		const piece = hand.value[draggingPiece.value];
 
 		const newBoard = clearHoverBlocks([...board.value]);
-		const landingY = findLandingY(newBoard, piece, dropX, dropY);
-		updateHoveredBreaks(newBoard, piece, dropX, landingY);
+		updateHoveredBreaks(newBoard, piece, dropX, dropY, visibleHeight.value);
 
 		board.value = newBoard
 	}
@@ -182,8 +194,8 @@ export const Game = (({gameMode}) => {
 				<View style={styles.root}>
 					<StickyGameHud gameMode={gameMode} score={score}></StickyGameHud>
 					<DndProvider shouldDropWorklet={pieceOverlapsRectangle} springConfig={SPRING_CONFIG_MISSED_DRAG} onBegin={handleBegin} onFinalize={handleFinalize} onDragEnd={handleDragEnd} onUpdate={handleUpdate}>
-						<StatsGameHud score={score} combo={combo} lastBrokenLine={lastBrokenLine} hand={hand}></StatsGameHud>
-						<BlockGrid board={board} possibleBoardDropSpots={possibleBoardDropSpots} hand={hand} draggingPiece={draggingPiece}></BlockGrid>
+						<StatsGameHud score={score} combo={combo} lastBrokenLine={lastBrokenLine} hand={hand} depth={depth}></StatsGameHud>
+						<BlockGrid board={board} possibleBoardDropSpots={possibleBoardDropSpots} hand={hand} draggingPiece={draggingPiece} visibleHeight={visibleHeight}></BlockGrid>
 						<HandPieces hand={hand}></HandPieces>
 					</DndProvider>
 				</View>
