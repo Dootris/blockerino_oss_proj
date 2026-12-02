@@ -5,7 +5,7 @@ import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { ReduceMotion, runOnJS, useSharedValue } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { BoardBlockType, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, breakLines, clearHoverBlocks, createPossibleBoardSpots, emptyPossibleBoardSpots, findLandingY, newEmptyBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/src/features/game/domain/Board';
+import { BoardBlockType, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, START_EMPTY_ROWS, START_VISIBLE_HEIGHT, applyGravity, breakLines, clearHoverBlocks, countEmptyTopRows, createPossibleBoardSpots, digDown, emptyPossibleBoardSpots, newStartBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/src/features/game/domain/Board';
 import { StatsGameHud, StickyGameHud } from '@/src/features/game/components/GameHud';
 import BlockGrid from '@/src/features/game/components/BlockGrid';
 import { createRandomHand, createRandomHandWorklet } from '@/src/features/game/domain/Hand';

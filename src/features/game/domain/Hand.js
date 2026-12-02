@@ -1,18 +1,26 @@
 import { getRandomPiece, getRandomPieceWorklet } from "./Piece";
 
-export function createRandomHand(size) {
+export function createRandomHand(size, maxHeight) {
 	const hand = new Array(size);
 	for (let i = 0; i < size; i++) {
-		hand[i] = getRandomPiece();
+		let piece = getRandomPiece();
+		while (piece.matrix.length > maxHeight) {
+			piece = getRandomPiece();
+		}
+		hand[i] = piece;
 	}
 	return hand;
 }
 
-export function createRandomHandWorklet(size) {
+export function createRandomHandWorklet(size, maxHeight) {
 	"worklet";
 	const hand = new Array(size);
 	for (let i = 0; i < size; i++) {
-		hand[i] = getRandomPieceWorklet();
+		let piece = getRandomPieceWorklet();
+		while (piece.matrix.length > maxHeight) {
+			piece = getRandomPieceWorklet();
+		}
+		hand[i] = piece;
 	}
 	return hand;
 }
