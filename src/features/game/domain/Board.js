@@ -181,6 +181,29 @@ export function placePieceOntoBoard(
   }
 }
 
+export function applyGravity(board, visibleHeight) {
+  "worklet";
+  const boardWidth = board[0].length;
+  for (let x = 0; x < boardWidth; x++) {
+    let landingY = -1;
+    for (let y = visibleHeight - 1; y >= 0; y--) {
+      const block = board[y][x];
+      if (block.terrain != null) {
+        landingY = -1;
+      } else if (block.blockType == BoardBlockType.EMPTY) {
+        if (landingY == -1) {
+          landingY = y;
+        }
+      } else if (landingY != -1) {
+        board[landingY][x].blockType = block.blockType;
+        board[landingY][x].color = block.color;
+        block.blockType = BoardBlockType.EMPTY;
+        landingY--;
+      }
+    }
+  }
+}
+
 export function updateHoveredBreaks(
   board,
   piece,
@@ -241,28 +264,7 @@ export function breakLines(board, visibleHeight) {
   return brokenRows;
 }
 
-export function applyGravity(board, visibleHeight) {
-  "worklet";
-  const boardWidth = board[0].length;
-  for (let x = 0; x < boardWidth; x++) {
-    let landingY = -1;
-    for (let y = visibleHeight - 1; y >= 0; y--) {
-      const block = board[y][x];
-      if (block.terrain != null) {
-        landingY = -1;
-      } else if (block.blockType == BoardBlockType.EMPTY) {
-        if (landingY == -1) {
-          landingY = y;
-        }
-      } else if (landingY != -1) {
-        board[landingY][x].blockType = block.blockType;
-        board[landingY][x].color = block.color;
-        block.blockType = BoardBlockType.EMPTY;
-        landingY--;
-      }
-    }
-  }
-}
+
 
 export function digDown(board, brokenRows, visibleHeight, depth) {
   "worklet";
