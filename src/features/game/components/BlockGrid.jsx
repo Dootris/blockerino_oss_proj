@@ -1,4 +1,4 @@
-import { BoardBlockType, forEachBoardBlock, GRID_BLOCK_SIZE, HITBOX_SIZE } from "@/src/features/game/domain/Board";
+import { BoardBlockType, FALL_ANIMATION_TIME, forEachBoardBlock, GRID_BLOCK_SIZE, HITBOX_SIZE } from "@/src/features/game/domain/Board";
 import { colorToHex } from "@/src/shared/utils/Color";
 import {
 	createEmptyBlockStyle,
@@ -6,8 +6,8 @@ import {
 } from "@/src/features/game/domain/Piece";
 import { useDroppable } from "@mgcrea/react-native-dnd";
 import { useEffect } from "react";
-import { StyleSheet } from "react-native";
-import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
+import { StyleSheet, View } from "react-native";
+import Animated, { Easing, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
 
 function encodeDndId(x, y) {
 	return `${x},${y}`;
@@ -20,11 +20,39 @@ function createBlockStyle(x, y, board, visibleHeight) {
     const placedBlockDirectionX = useSharedValue(0);
     const placedBlockDirectionY = useSharedValue(0);
     const placedBlockRotation = useSharedValue(0);
+       const moveOffset = useSharedValue(0);
+    const landSquash = useSharedValue(1);
 
     useAnimatedReaction(() => {
-        return board.value[y][x].blockType
+        return board.value[y][x].moveId
     }, (cur, prev) => {
-        if (cur == BoardBlockType.EMPTY && (prev == BoardBlockType.FILLED || prev == BoardBlockType.HOVERED_BREAK_EMPTY || prev == BoardBlockType.HOVERED_BREAK_FILLED)) {
+        if (prev != null && cur != 0 && cur != prev) {
+            const rows = board.value[y][x].moveFrom;
+            const duration = Math.min(FALL_ANIMATION_TIME, 150 + 60 * Math.abs(rows));
+            moveOffset.value = -rows * GRID_BLOCK_SIZE;
+
+            if (rows > 0) {
+                moveOffset.value = withTiming(0, {
+                    duration: duration,
+                    easing: Easing.in(Easing.quad)
+                });
+                landSquash.value = withDelay(duration, withSequence(
+                    withTiming(0.85, { duration: 60 }),
+                    withTiming(1, { duration: 120 })
+                ));
+            } else {
+                moveOffset.value = withTiming(0, {
+                    duration: duration,
+                    easing: Easing.out(Easing.quad)
+                });
+            }
+        }
+    });
+
+    useAnimatedReaction(() => {
+        return board.value[y][x].breakId
+    }, (cur, prev) => {
+        if (prev != null && cur != 0 && cur != prev) {
             const angle = Math.random() * Math.PI * 2;
             const distance = 200;
             const rotation = (Math.random() - 0.5) * Math.PI * 2;
@@ -112,7 +140,15 @@ function createBlockStyle(x, y, board, visibleHeight) {
             };
         }
 
-        return {opacity: 1, ...style, transform: []};
+                const squashOffset = (1 - landSquash.value) * GRID_BLOCK_SIZE / 2;
+        return {
+            opacity: 1,
+            ...style,
+            transform: [
+                { translateY: moveOffset.value + squashOffset },
+                { scaleY: landSquash.value }
+            ]
+        };
     });
     
     return animatedStyle;
@@ -127,6 +163,7 @@ export default function BlockGrid({
 }) {
 	const blockElements = [];
 	const boardWidth = board.value[0].length;
+	const boardHeight = board.value.length;
 	forEachBoardBlock(board.value, (_block, x, y) => {
 		const blockStyle = createBlockStyle(x, y, board, visibleHeight);
 		const blockPositionStyle = {
@@ -165,18 +202,20 @@ export default function BlockGrid({
 		return style;
 	});
 	
-	return (
-		<Animated.View
-			style={[
-				styles.grid,
-				{
-					width: GRID_BLOCK_SIZE * boardWidth + 6,
-				},
-				gridStyle
-			]}
-		>
-			{blockElements}
-		</Animated.View>
+		return (
+		<View style={{ height: GRID_BLOCK_SIZE * boardHeight + 6 }}>
+			<Animated.View
+				style={[
+					styles.grid,
+					{
+						width: GRID_BLOCK_SIZE * boardWidth + 6,
+					},
+					gridStyle
+				]}
+			>
+				{blockElements}
+			</Animated.View>
+		</View>
 	);
 }
 
