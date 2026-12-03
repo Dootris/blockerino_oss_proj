@@ -52,3 +52,26 @@ export function updateCompletionLog(log, todoBeforeToggle, now) {
   else delete next[key];
   return next;
 }
+
+// 할 일을 만든 시각(ms). id가 생성 시각(Date.now())이라 거기서 읽고, 아니면 null
+export function createdAtOf(todo) {
+  const n = Number(todo.id);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+// dateKey 날짜에 보이는 할 일과 그 날 기준 완료 상태
+// - 그 날까지 만들어졌고, 아직 미완료이거나 그 날 이후에 완료한 할 일만 보임
+// - 그 날보다 뒤에 완료한 할 일은 그 날 기준으로는 미완료로 보임
+export function todosForDate(todos, dateKey) {
+  return todos
+    .filter((t) => {
+      const created = createdAtOf(t);
+      if (created != null && toDateKey(created) > dateKey) return false;
+      if (t.done && t.completedAt != null && toDateKey(t.completedAt) < dateKey) return false;
+      return true;
+    })
+    .map((t) => {
+      if (!t.done || t.completedAt == null) return t;
+      return toDateKey(t.completedAt) === dateKey ? t : { ...t, done: false };
+    });
+}

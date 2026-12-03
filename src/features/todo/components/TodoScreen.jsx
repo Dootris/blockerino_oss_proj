@@ -12,10 +12,12 @@ import {
   countDone,
   normalizeTodos,
   updateCompletionLog,
+  todosForDate,
 } from "../domain/todo";
 import { loadTodos, saveTodos, saveCompletionLog } from "../../../infrastructure/todoStorage";
 import { useAtom } from "jotai";
 import { completionLogAtom, useGameLink } from "../../../state/useGameLink";
+import { addDays, formatDateLabel, toDateKey } from "../../../shared/utils/date";
 
 const TILE = {
   grass: require("../../../../assets/images/tiles/grass.png"),
@@ -78,11 +80,22 @@ export default function TodoScreen({ onNavigate }) {
     saveCompletionLog(completionLog).catch((e) => console.warn("완료 기록 저장 실패", e));
   }, [completionLog, loaded]);
 
-  const doneCount = countDone(todos);
+  // 보고 있는 날짜. 오늘만 수정 가능하고 지난 날짜는 보기 전용 (연속일 조작 방지)
+  const todayKey = toDateKey(Date.now());
+  const [selectedDate, setSelectedDate] = useState(todayKey);
+  const isToday = selectedDate === todayKey;
+  const canGoNext = selectedDate < todayKey;
+  const goPrevDate = () => setSelectedDate((d) => addDays(d, -1));
+  const goNextDate = () => {
+    if (canGoNext) setSelectedDate((d) => addDays(d, 1));
+  };
+
+  const visibleTodos = todosForDate(todos, selectedDate);
+  const doneCount = countDone(visibleTodos);
 
   // 체크/해제: 투두의 completedAt과 날짜별 완료 기록을 같이 갱신
   const handleToggle = (id) => {
-    if (!loaded) return;
+    if (!loaded || !isToday) return;
     const target = todos.find((t) => t.id === id);
     if (!target) return;
     const now = Date.now();
@@ -90,10 +103,13 @@ export default function TodoScreen({ onNavigate }) {
     setCompletionLog(updateCompletionLog(completionLog, target, now));
   };
 
-  const handleRemove = (id) => setTodos((prev) => removeTodo(prev, id));
+  const handleRemove = (id) => {
+    if (!isToday) return;
+    setTodos((prev) => removeTodo(prev, id));
+  };
 
   const handleAdd = () => {
-    if (!draft.trim()) return;
+    if (!isToday || !draft.trim()) return;
     const id = String(Date.now());
     setTodos((prev) => addTodo(prev, draft, id));
     setDraft("");
@@ -108,57 +124,68 @@ export default function TodoScreen({ onNavigate }) {
         {/* 오늘의 할 일 */}
         <Frame>
           <View style={s.titleRow}>
-            <Text style={s.title}>오늘의 할 일</Text>
+            <Text style={s.title}>{isToday ? "오늘의 할 일" : "지난 할 일"}</Text>
             <View style={s.dateBox}>
-              <Pressable style={s.dateArrow} accessibilityLabel="이전 날짜">
+              <Pressable style={s.dateArrow} onPress={goPrevDate} accessibilityLabel="이전 날짜">
                 <Text style={s.dateArrowText}>‹</Text>
               </Pressable>
-              <Text style={s.dateText}>12월 2일 (수)</Text>
-              <Pressable style={s.dateArrow} accessibilityLabel="다음 날짜">
-                <Text style={s.dateArrowText}>›</Text>
+              <Text style={s.dateText}>{formatDateLabel(selectedDate)}</Text>
+              <Pressable
+                style={s.dateArrow}
+                onPress={goNextDate}
+                disabled={!canGoNext}
+                accessibilityLabel="다음 날짜"
+                accessibilityState={{ disabled: !canGoNext }}
+              >
+                <Text style={[s.dateArrowText, !canGoNext && s.dateArrowDisabled]}>›</Text>
               </Pressable>
             </View>
           </View>
 
           <View style={s.list}>
-            {todos.map((todo) => (
+            {visibleTodos.map((todo) => (
               <TodoRow
                 key={todo.id}
                 todo={todo}
+                readOnly={!isToday}
                 onToggle={() => handleToggle(todo.id)}
                 onRemove={() => handleRemove(todo.id)}
               />
             ))}
           </View>
 
-          <View style={s.inputRow}>
-            <Text style={s.plus}>+</Text>
-            <TextInput
-              style={s.input}
-              value={draft}
-              onChangeText={setDraft}
-              onSubmitEditing={handleAdd}
-              placeholder="할 일을 추가하세요..."
-              placeholderTextColor={C.sub}
-              returnKeyType="done"
-            />
-            <Pressable style={s.addButton} onPress={handleAdd} accessibilityLabel="할 일 추가">
-              <Text style={s.addButtonText}>등록</Text>
-            </Pressable>
-          </View>
+          {isToday ? (
+            <View style={s.inputRow}>
+              <Text style={s.plus}>+</Text>
+              <TextInput
+                style={s.input}
+                value={draft}
+                onChangeText={setDraft}
+                onSubmitEditing={handleAdd}
+                placeholder="할 일을 추가하세요..."
+                placeholderTextColor={C.sub}
+                returnKeyType="done"
+              />
+              <Pressable style={s.addButton} onPress={handleAdd} accessibilityLabel="할 일 추가">
+                <Text style={s.addButtonText}>등록</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Text style={s.readOnlyNote}>지난 날짜는 보기만 할 수 있어요</Text>
+          )}
         </Frame>
 
         {/* 진행도 + 보상 대기 */}
         <View style={s.twoCol}>
           <Frame style={s.flex1}>
             <View style={s.cardHead}>
-              <Text style={s.cardTitle}>오늘의 진행도</Text>
+              <Text style={s.cardTitle}>{isToday ? "오늘의 진행도" : "그 날의 진행도"}</Text>
               <Text style={s.cardTitle}>
-                {doneCount} / {todos.length}
+                {doneCount} / {visibleTodos.length}
               </Text>
             </View>
             <View style={s.progressTrack}>
-              {todos.map((t) => (
+              {visibleTodos.map((t) => (
                 <View key={t.id} style={[s.progressSeg, t.done && s.progressSegDone]} />
               ))}
             </View>
@@ -244,14 +271,15 @@ function Frame({ children, style }) {
   );
 }
 
-function TodoRow({ todo, onToggle, onRemove }) {
+function TodoRow({ todo, readOnly, onToggle, onRemove }) {
   return (
     <View style={s.row}>
       <Pressable
         onPress={onToggle}
+        disabled={readOnly}
         style={[s.check, todo.done && s.checkDone]}
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: todo.done }}
+        accessibilityState={{ checked: todo.done, disabled: readOnly }}
         accessibilityLabel={todo.text}
         hitSlop={8}
       >
@@ -264,15 +292,17 @@ function TodoRow({ todo, onToggle, onRemove }) {
         <Text style={s.rowMeta}>· {todo.meta}</Text>
       </View>
       {todo.done && <Image source={TILE.gold} style={s.rowReward} />}
-      <Pressable
-        onPress={onRemove}
-        style={s.removeButton}
-        accessibilityRole="button"
-        accessibilityLabel={`${todo.text} 삭제`}
-        hitSlop={8}
-      >
-        <Text style={s.removeButtonText}>✕</Text>
-      </Pressable>
+      {!readOnly && (
+        <Pressable
+          onPress={onRemove}
+          style={s.removeButton}
+          accessibilityRole="button"
+          accessibilityLabel={`${todo.text} 삭제`}
+          hitSlop={8}
+        >
+          <Text style={s.removeButtonText}>✕</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -395,6 +425,8 @@ const s = StyleSheet.create({
   dateBox: { flexDirection: "row", alignItems: "center", borderWidth: 3, borderColor: C.line, backgroundColor: C.inset },
   dateArrow: { width: 32, height: 36, alignItems: "center", justifyContent: "center" },
   dateArrowText: { fontSize: 20, color: C.sub },
+  dateArrowDisabled: { opacity: 0.3 },
+  readOnlyNote: { marginTop: 12, fontSize: 13, color: C.sub, textAlign: "center" },
   dateText: { fontSize: 13, fontWeight: "700", color: C.text },
 
   list: { gap: 8 },
