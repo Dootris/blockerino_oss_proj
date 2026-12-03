@@ -1,10 +1,13 @@
 // src/features/todo/components/TodoScreen.jsx
-// 투두 화면 UI (모바일 세로 레이아웃)
+// 투두 화면 UI (모바일 세로 레이아웃, 웹에서는 최대 폭 480px 가운데 정렬)
 // - 투두 목록은 화면 안 useState, 완료 기록은 게임과 공유하는 completionLogAtom
 // - 로직은 domain/todo.js, domain/streak.js
 // - 처음 열릴 때 todoStorage에서 불러오고, 바뀔 때마다 저장
 import React, { useEffect, useState } from "react";
-import { View, Text, TextInput, Pressable, ScrollView, Image, StyleSheet } from "react-native";
+import { View, Text, TextInput, Pressable, ScrollView, Image, StyleSheet, Platform } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
+import { useAtom } from "jotai";
 import {
   addTodo,
   toggleTodo,
@@ -13,11 +16,14 @@ import {
   normalizeTodos,
   updateCompletionLog,
   todosForDate,
+  createdAtOf,
 } from "../domain/todo";
 import { loadTodos, saveTodos, saveCompletionLog } from "../../../infrastructure/todoStorage";
-import { useAtom } from "jotai";
+import { getHighScores } from "../../../infrastructure/Storage";
 import { completionLogAtom, useGameLink } from "../../../state/useGameLink";
+import { GameModeType } from "../../state/useAppState";
 import { addDays, formatDateLabel, toDateKey } from "../../../shared/utils/date";
+import { pixelColors as C } from "../../../shared/utils/Color";
 
 const TILE = {
   grass: require("../../../../assets/images/tiles/grass.png"),
@@ -25,29 +31,25 @@ const TILE = {
   gold: require("../../../../assets/images/tiles/gold.png"),
 };
 
-const C = {
-  bg: "#1F1726",
-  panel: "#2A2030",
-  inset: "#1A1420",
-  wood: "#7A4A26",
-  woodDark: "#1A0F08",
-  stud: "#E8BE73",
-  line: "#4A3654",
-  text: "#F2E6C8",
-  sub: "#B8A9BF",
-  gold: "#F2B93B",
-  green: "#5BB83A",
-  orange: "#F59E5B",
-};
-
 const REWARD_SLOTS = 3;
+
+// 게임 모드별 하이스코어 중 최고 점수. 기록이 없으면 null
+async function loadBestScore() {
+  const lists = await Promise.all(
+    Object.values(GameModeType).map((mode) => getHighScores(mode, true, true, 1))
+  );
+  const best = Math.max(0, ...lists.flat().map((entry) => entry.score));
+  return best > 0 ? Math.floor(best) : null;
+}
 
 export default function TodoScreen({ onNavigate }) {
   const [todos, setTodos] = useState([]);
   const [draft, setDraft] = useState("");
+  const [bestScore, setBestScore] = useState(null);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
   // 날짜별 완료 개수 기록 (투두를 지워도 유지). 게임과 공유하는 atom이고, 불러오기 전에는 null
   const [completionLog, setCompletionLog] = useAtom(completionLogAtom);
-  const { currentStreak: streak } = useGameLink();
+  const { currentStreak, bestStreak, themeLevel, last7Days } = useGameLink();
   // 불러오기가 끝나기 전에는 저장하지 않기 위한 표시
   const [todosLoaded, setTodosLoaded] = useState(false);
   const loaded = todosLoaded && completionLog !== null;
@@ -63,6 +65,11 @@ export default function TodoScreen({ onNavigate }) {
         setTodosLoaded(true);
       })
       .catch((e) => console.warn("투두 불러오기 실패", e));
+    loadBestScore()
+      .then((score) => {
+        if (!cancelled) setBestScore(score);
+      })
+      .catch((e) => console.warn("최고 점수 불러오기 실패", e));
     return () => {
       cancelled = true;
     };
@@ -115,9 +122,11 @@ export default function TodoScreen({ onNavigate }) {
     setDraft("");
   };
 
+  const bestScoreText = bestScore == null ? "-" : String(bestScore);
+
   return (
     <View style={s.screen}>
-      <Header maxDepth={245} />
+      <Header bestScoreText={bestScoreText} />
       <SurfaceStrip />
 
       <ScrollView contentContainerStyle={s.content}>
@@ -143,6 +152,14 @@ export default function TodoScreen({ onNavigate }) {
           </View>
 
           <View style={s.list}>
+            {visibleTodos.length === 0 && (
+              <View style={s.empty}>
+                <Image source={TILE.stone} style={s.emptyIcon} />
+                <Text style={s.emptyText}>
+                  {isToday ? "아직 할 일이 없어요.\n아래에 추가해서 오늘의 블럭을 모아 보세요!" : "이 날은 할 일이 없었어요."}
+                </Text>
+              </View>
+            )}
             {visibleTodos.map((todo) => (
               <TodoRow
                 key={todo.id}
@@ -175,23 +192,68 @@ export default function TodoScreen({ onNavigate }) {
           )}
         </Frame>
 
-        {/* 진행도 + 보상 대기 */}
-        <View style={s.twoCol}>
-          <Frame style={s.flex1}>
-            <View style={s.cardHead}>
-              <Text style={s.cardTitle}>{isToday ? "오늘의 진행도" : "그 날의 진행도"}</Text>
-              <Text style={s.cardTitle}>
-                {doneCount} / {visibleTodos.length}
-              </Text>
-            </View>
-            <View style={s.progressTrack}>
-              {visibleTodos.map((t) => (
-                <View key={t.id} style={[s.progressSeg, t.done && s.progressSegDone]} />
-              ))}
-            </View>
-          </Frame>
+        {/* 누적 기록 */}
+        <Frame>
+          <Text style={[s.cardTitle, s.cardTitleGap]}>누적 기록</Text>
+          <View style={s.statsRow}>
+            <Stat label="연속 달성" value={String(currentStreak)} unit="일" valueColor={C.orange} />
+            <View style={s.statDivider} />
+            <Stat label="최고 연속" value={String(bestStreak)} unit="일" />
+            <View style={s.statDivider} />
+            <Stat label="최고 점수" value={bestScoreText} valueColor={C.gold} />
+          </View>
+        </Frame>
 
-          <Frame style={s.flex1}>
+        {/* 기록 요약 */}
+        <Frame>
+          <View style={s.cardHead}>
+            <Text style={s.cardTitle}>{isToday ? "오늘의 진행도" : "그 날의 진행도"}</Text>
+            <Text style={s.cardTitle}>
+              {doneCount} / {visibleTodos.length}
+            </Text>
+          </View>
+          <View style={s.progressTrack}>
+            {visibleTodos.length === 0 ? (
+              <View style={s.progressSeg} />
+            ) : (
+              visibleTodos.map((t) => <View key={t.id} style={[s.progressSeg, t.done && s.progressSegDone]} />)
+            )}
+          </View>
+
+          <View style={[s.cardHead, s.sectionGap]}>
+            <Text style={s.cardTitle}>최근 7일</Text>
+            <Text style={s.cardSub}>지층 {themeLevel}단계</Text>
+          </View>
+          <View style={s.weekRow}>
+            {last7Days.map((day) => (
+              <View key={day.date} style={s.weekDay}>
+                <View style={[s.weekCell, day.achieved && s.weekCellDone]}>
+                  <Image source={day.achieved ? TILE.gold : TILE.stone} style={[s.weekImg, !day.achieved && s.weekImgOff]} />
+                </View>
+                <Text style={[s.weekLabel, day.date === todayKey && s.weekLabelToday]}>
+                  {Number(day.date.slice(8))}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </Frame>
+
+        {/* INVENTORY: 보상 대기 블럭 */}
+        <Pressable
+          style={[s.inventoryButton, inventoryOpen && s.inventoryButtonOpen]}
+          onPress={() => setInventoryOpen((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: inventoryOpen }}
+          accessibilityLabel="인벤토리"
+        >
+          <Image source={TILE.gold} style={s.inventoryIcon} />
+          <Text style={s.inventoryText}>INVENTORY</Text>
+          <Text style={s.inventoryCount}>
+            {Math.min(doneCount, REWARD_SLOTS)} / {REWARD_SLOTS}
+          </Text>
+        </Pressable>
+        {inventoryOpen && (
+          <Frame>
             <Text style={s.cardTitle}>보상 대기 블럭</Text>
             <View style={s.slotRow}>
               {Array.from({ length: REWARD_SLOTS }).map((_, i) => (
@@ -205,19 +267,7 @@ export default function TodoScreen({ onNavigate }) {
               ))}
             </View>
           </Frame>
-        </View>
-
-        {/* 누적 기록 */}
-        <Frame>
-          <Text style={[s.cardTitle, { marginBottom: 12 }]}>누적 기록</Text>
-          <View style={s.statsRow}>
-            <Stat label="최대 깊이" value="245" unit="m" />
-            <View style={s.statDivider} />
-            <Stat label="연속 달성" value={String(streak)} unit="일" valueColor={C.orange} />
-            <View style={s.statDivider} />
-            <Stat label="업적" value="1 / 10" />
-          </View>
-        </Frame>
+        )}
       </ScrollView>
 
       <TabBar active="todo" onNavigate={onNavigate} />
@@ -227,21 +277,16 @@ export default function TodoScreen({ onNavigate }) {
 
 /* ---------- 작은 컴포넌트들 ---------- */
 
-function Header({ maxDepth }) {
+function Header({ bestScoreText }) {
   return (
     <View style={s.header}>
       <View style={s.logoRow}>
         <Image source={TILE.gold} style={s.logoIcon} />
         <Text style={s.logo}>DOOTRIS</Text>
       </View>
-      <View style={s.headerRight}>
-        <View style={s.depthBadge}>
-          <Text style={s.depthLabel}>최대 깊이</Text>
-          <Text style={s.depthValue}>↓ {maxDepth} m</Text>
-        </View>
-        <Pressable style={s.iconButton} accessibilityLabel="설정">
-          <Text style={s.iconButtonText}>⚙</Text>
-        </Pressable>
+      <View style={s.badge}>
+        <Text style={s.badgeLabel}>최고 점수</Text>
+        <Text style={s.badgeValue}>{bestScoreText}</Text>
       </View>
     </View>
   );
@@ -271,25 +316,47 @@ function Frame({ children, style }) {
   );
 }
 
+function todoMetaText(todo) {
+  const created = createdAtOf(todo);
+  if (created == null) return todo.meta;
+  return `${formatDateLabel(toDateKey(created))} 추가`;
+}
+
 function TodoRow({ todo, readOnly, onToggle, onRemove }) {
+  const scale = useSharedValue(1);
+  const checkStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  // 완료로 바뀔 때 짧은 피드백: 체크박스 튕김 + (웹 제외) 햅틱
+  const handlePress = () => {
+    if (!todo.done) {
+      scale.value = withSequence(withTiming(1.35, { duration: 110 }), withTiming(1, { duration: 140 }));
+      if (Platform.OS !== "web") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      }
+    }
+    onToggle();
+  };
+
   return (
     <View style={s.row}>
-      <Pressable
-        onPress={onToggle}
-        disabled={readOnly}
-        style={[s.check, todo.done && s.checkDone]}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: todo.done, disabled: readOnly }}
-        accessibilityLabel={todo.text}
-        hitSlop={8}
-      >
-        {todo.done && <Text style={s.checkMark}>✓</Text>}
-      </Pressable>
+      <Animated.View style={checkStyle}>
+        <Pressable
+          onPress={handlePress}
+          disabled={readOnly}
+          style={[s.check, todo.done && s.checkDone]}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: todo.done, disabled: readOnly }}
+          accessibilityLabel={todo.text}
+          hitSlop={8}
+        >
+          {todo.done && <Text style={s.checkMark}>✓</Text>}
+        </Pressable>
+      </Animated.View>
       <View style={s.flex1}>
-        <Text style={[s.rowText, todo.done && s.rowTextDone]} numberOfLines={1}>
+        <Text style={[s.rowText, todo.done && s.rowTextDone]} numberOfLines={2} ellipsizeMode="tail">
           {todo.text}
         </Text>
-        <Text style={s.rowMeta}>· {todo.meta}</Text>
+        <Text style={s.rowMeta}>· {todoMetaText(todo)}</Text>
       </View>
       {todo.done && <Image source={TILE.gold} style={s.rowReward} />}
       {!readOnly && (
@@ -349,7 +416,7 @@ function TabBar({ active, onNavigate }) {
 /* ---------- 스타일 ---------- */
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg },
+  screen: { flex: 1, width: "100%", maxWidth: 480, alignSelf: "center", backgroundColor: C.bg },
   flex1: { flex: 1 },
 
   header: {
@@ -358,34 +425,23 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#2A1C14",
+    backgroundColor: C.headerBg,
     borderBottomWidth: 3,
     borderColor: C.woodDark,
   },
   logoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   logoIcon: { width: 30, height: 30 },
   logo: { fontSize: 26, fontWeight: "900", color: C.text, letterSpacing: 1 },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
-  depthBadge: {
+  badge: {
     paddingHorizontal: 10,
     paddingVertical: 2,
     backgroundColor: C.bg,
     borderWidth: 3,
-    borderColor: "#5A3A22",
+    borderColor: C.woodMid,
     alignItems: "center",
   },
-  depthLabel: { fontSize: 10, color: C.sub },
-  depthValue: { fontSize: 16, fontWeight: "800", color: C.gold },
-  iconButton: {
-    width: 44,
-    height: 44,
-    backgroundColor: "#3A2A1E",
-    borderWidth: 3,
-    borderColor: C.woodDark,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconButtonText: { fontSize: 22, color: C.text },
+  badgeLabel: { fontSize: 10, color: C.sub },
+  badgeValue: { fontSize: 16, fontWeight: "800", color: C.gold },
 
   surface: {
     height: 24,
@@ -403,12 +459,6 @@ const s = StyleSheet.create({
     borderWidth: 6,
     borderColor: C.wood,
     padding: 14,
-    // 바깥 어두운 테두리 느낌
-    shadowColor: C.woodDark,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 0,
   },
   stud: {
     position: "absolute",
@@ -426,10 +476,21 @@ const s = StyleSheet.create({
   dateArrow: { width: 32, height: 36, alignItems: "center", justifyContent: "center" },
   dateArrowText: { fontSize: 20, color: C.sub },
   dateArrowDisabled: { opacity: 0.3 },
-  readOnlyNote: { marginTop: 12, fontSize: 13, color: C.sub, textAlign: "center" },
   dateText: { fontSize: 13, fontWeight: "700", color: C.text },
+  readOnlyNote: { marginTop: 12, fontSize: 13, color: C.sub, textAlign: "center" },
 
   list: { gap: 8 },
+  empty: {
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 18,
+    backgroundColor: C.inset,
+    borderWidth: 2,
+    borderColor: C.line,
+    borderStyle: "dashed",
+  },
+  emptyIcon: { width: 28, height: 28, opacity: 0.6 },
+  emptyText: { fontSize: 13, color: C.sub, textAlign: "center", lineHeight: 19 },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -438,7 +499,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     backgroundColor: C.inset,
     borderWidth: 2,
-    borderColor: "#5A3A22",
+    borderColor: C.woodMid,
   },
   check: {
     width: 30,
@@ -448,8 +509,8 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  checkDone: { backgroundColor: C.green, borderColor: "#2E5E1C" },
-  checkMark: { fontSize: 18, fontWeight: "900", color: "#FFFFFF" },
+  checkDone: { backgroundColor: C.green, borderColor: C.greenDark },
+  checkMark: { fontSize: 18, fontWeight: "900", color: C.white },
   rowText: { fontSize: 16, fontWeight: "700", color: C.text },
   rowTextDone: { color: C.sub, textDecorationLine: "line-through" },
   rowMeta: { fontSize: 12, color: C.sub, marginTop: 2 },
@@ -487,11 +548,13 @@ const s = StyleSheet.create({
     borderColor: C.woodDark,
     justifyContent: "center",
   },
-  addButtonText: { fontSize: 15, fontWeight: "900", color: "#2A1C14" },
+  addButtonText: { fontSize: 15, fontWeight: "900", color: C.textDark },
 
-  twoCol: { flexDirection: "row", gap: 14 },
   cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   cardTitle: { fontSize: 16, fontWeight: "900", color: C.text },
+  cardTitleGap: { marginBottom: 12 },
+  cardSub: { fontSize: 13, fontWeight: "700", color: C.gold },
+  sectionGap: { marginTop: 16 },
   progressTrack: {
     flexDirection: "row",
     gap: 3,
@@ -503,6 +566,38 @@ const s = StyleSheet.create({
   },
   progressSeg: { flex: 1, height: 14, backgroundColor: C.panel },
   progressSegDone: { backgroundColor: C.green },
+
+  weekRow: { flexDirection: "row", gap: 6, marginTop: 10 },
+  weekDay: { flex: 1, alignItems: "center", gap: 4 },
+  weekCell: {
+    width: "100%",
+    aspectRatio: 1,
+    backgroundColor: C.inset,
+    borderWidth: 3,
+    borderColor: C.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  weekCellDone: { borderColor: C.gold },
+  weekImg: { width: "80%", height: "80%" },
+  weekImgOff: { opacity: 0.25 },
+  weekLabel: { fontSize: 11, color: C.sub },
+  weekLabelToday: { color: C.text, fontWeight: "900" },
+
+  inventoryButton: {
+    height: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    backgroundColor: C.woodMid,
+    borderWidth: 3,
+    borderColor: C.woodDark,
+  },
+  inventoryButtonOpen: { backgroundColor: C.wood },
+  inventoryIcon: { width: 26, height: 26 },
+  inventoryText: { fontSize: 18, fontWeight: "900", color: C.text, letterSpacing: 2 },
+  inventoryCount: { fontSize: 14, fontWeight: "700", color: C.gold },
 
   slotRow: { flexDirection: "row", gap: 6, marginTop: 10 },
   slot: {
@@ -528,7 +623,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
     padding: 12,
-    backgroundColor: "#2A1C14",
+    backgroundColor: C.headerBg,
     borderTopWidth: 3,
     borderColor: C.woodDark,
   },
@@ -539,12 +634,12 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#5A3A22",
+    backgroundColor: C.woodMid,
     borderWidth: 3,
     borderColor: C.woodDark,
   },
   tabActive: { backgroundColor: C.gold },
   tabIcon: { width: 26, height: 26 },
   tabText: { fontSize: 17, fontWeight: "900", color: C.text },
-  tabTextActive: { color: "#2A1C14" },
+  tabTextActive: { color: C.textDark },
 });
