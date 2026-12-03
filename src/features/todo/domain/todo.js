@@ -1,18 +1,24 @@
 // src/features/todo/domain/todo.js
 // 화면/저장소 없이 동작하는 투두 순수 함수들
-// - todo: { id: string, text: string, meta: string, done: boolean }
-// - 원본 배열은 수정하지 않고 항상 새 배열을 반환한다
+// - todo: { id: string, text: string, meta: string, done: boolean, completedAt: number | null }
+//   completedAt: 완료 시각(ms). 체크 해제하면 null
+// - completionLog: { "YYYY-MM-DD": 그 날 완료한 개수 } (투두 목록과 따로 저장, 삭제해도 유지)
+// - 원본 배열/객체는 수정하지 않고 항상 새 값을 반환한다
+// - 현재 시각은 인자(now, ms)로 받는다
+import { toDateKey } from "../../../shared/utils/date";
 
 // 새 할 일을 끝에 추가. text가 공백뿐이면 원본 그대로 반환
 export function addTodo(todos, text, id) {
   const trimmed = text.trim();
   if (!trimmed) return todos;
-  return [...todos, { id, text: trimmed, meta: "새 할 일", done: false }];
+  return [...todos, { id, text: trimmed, meta: "새 할 일", done: false, completedAt: null }];
 }
 
-// id가 같은 할 일의 done을 뒤집음
-export function toggleTodo(todos, id) {
-  return todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
+// id가 같은 할 일의 done을 뒤집고 completedAt을 기록/해제
+export function toggleTodo(todos, id, now) {
+  return todos.map((t) =>
+    t.id === id ? { ...t, done: !t.done, completedAt: t.done ? null : now } : t
+  );
 }
 
 // id가 같은 할 일을 제거
@@ -23,4 +29,26 @@ export function removeTodo(todos, id) {
 // 완료된 할 일 개수
 export function countDone(todos) {
   return todos.filter((t) => t.done).length;
+}
+
+// 예전 저장 데이터에 completedAt이 없으면 null로 채움
+export function normalizeTodos(todos) {
+  return todos.map((t) => (t.completedAt === undefined ? { ...t, completedAt: null } : t));
+}
+
+// 토글 직전의 todo를 받아 completionLog를 갱신
+// - 미완료 → 완료: 오늘(now) 날짜 +1
+// - 완료 → 해제: 완료했던 날짜 -1 (체크/해제를 반복해도 순 증가 0)
+export function updateCompletionLog(log, todoBeforeToggle, now) {
+  if (!todoBeforeToggle.done) {
+    const key = toDateKey(now);
+    return { ...log, [key]: (log[key] || 0) + 1 };
+  }
+  if (todoBeforeToggle.completedAt == null) return log;
+  const key = toDateKey(todoBeforeToggle.completedAt);
+  const next = { ...log };
+  const count = (next[key] || 0) - 1;
+  if (count > 0) next[key] = count;
+  else delete next[key];
+  return next;
 }

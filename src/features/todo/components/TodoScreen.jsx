@@ -4,8 +4,20 @@
 // - 처음 열릴 때 todoStorage에서 불러오고, todos가 바뀔 때마다 저장
 import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView, Image, StyleSheet } from "react-native";
-import { addTodo, toggleTodo, removeTodo, countDone } from "../domain/todo";
-import { loadTodos, saveTodos } from "../../../infrastructure/todoStorage";
+import {
+  addTodo,
+  toggleTodo,
+  removeTodo,
+  countDone,
+  normalizeTodos,
+  updateCompletionLog,
+} from "../domain/todo";
+import {
+  loadTodos,
+  saveTodos,
+  loadCompletionLog,
+  saveCompletionLog,
+} from "../../../infrastructure/todoStorage";
 
 const TILE = {
   grass: require("../../../../assets/images/tiles/grass.png"),
@@ -33,17 +45,20 @@ const REWARD_SLOTS = 3;
 export default function TodoScreen({ onNavigate }) {
   const [todos, setTodos] = useState([]);
   const [draft, setDraft] = useState("");
+  // 날짜별 완료 개수 기록 (투두를 지워도 유지)
+  const [completionLog, setCompletionLog] = useState({});
   // 불러오기가 끝나기 전에는 저장하지 않기 위한 표시
   const [loaded, setLoaded] = useState(false);
 
   // 처음 열릴 때 한 번 불러오기
   useEffect(() => {
     let cancelled = false;
-    loadTodos()
-      .then((stored) => {
+    Promise.all([loadTodos(), loadCompletionLog()])
+      .then(([stored, storedLog]) => {
         if (cancelled) return;
         // 불러오는 동안 추가한 항목이 있으면 뒤에 이어 붙임
-        setTodos((prev) => [...stored, ...prev]);
+        setTodos((prev) => [...normalizeTodos(stored), ...prev]);
+        setCompletionLog(storedLog);
         setLoaded(true);
       })
       .catch((e) => console.warn("투두 불러오기 실패", e));
@@ -58,9 +73,23 @@ export default function TodoScreen({ onNavigate }) {
     saveTodos(todos).catch((e) => console.warn("투두 저장 실패", e));
   }, [todos, loaded]);
 
+  // 완료 기록도 바뀔 때마다 저장 (불러오기 완료 후에만)
+  useEffect(() => {
+    if (!loaded) return;
+    saveCompletionLog(completionLog).catch((e) => console.warn("완료 기록 저장 실패", e));
+  }, [completionLog, loaded]);
+
   const doneCount = countDone(todos);
 
-  const handleToggle = (id) => setTodos((prev) => toggleTodo(prev, id));
+  // 체크/해제: 투두의 completedAt과 날짜별 완료 기록을 같이 갱신
+  const handleToggle = (id) => {
+    if (!loaded) return;
+    const target = todos.find((t) => t.id === id);
+    if (!target) return;
+    const now = Date.now();
+    setTodos(toggleTodo(todos, id, now));
+    setCompletionLog(updateCompletionLog(completionLog, target, now));
+  };
 
   const handleRemove = (id) => setTodos((prev) => removeTodo(prev, id));
 
