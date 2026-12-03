@@ -6,6 +6,8 @@ export const HITBOX_SIZE = 12;
 export const DRAG_JUMP_LENGTH = 116;
 export const START_VISIBLE_HEIGHT = 3;
 export const START_EMPTY_ROWS = 2;
+export const FALL_ANIMATION_TIME = 300;
+export const BREAK_ANIMATION_TIME = 500;
 
 const TERRAIN_COLORS = {
   dirt: { r: 134, g: 89, b: 55 },
@@ -29,6 +31,9 @@ export function newEmptyBoard(boardWidth, boardHeight) {
         color: getRandomPieceColor(), // used in the load up animation where blocks show on the grid
         hoveredBreakColor: { r: 0, g: 0, b: 0 },
         terrain: null,
+        moveId: 0,
+        moveFrom: 0,
+        breakId: 0,
       };
     });
   });
@@ -48,6 +53,9 @@ export function createTerrainBlock(depth) {
     color: TERRAIN_COLORS[terrain],
     hoveredBreakColor: { r: 0, g: 0, b: 0 },
     terrain: terrain,
+    moveId: 0,
+    moveFrom: 0,
+    breakId: 0,
   };
 }
 
@@ -197,6 +205,10 @@ export function applyGravity(board, visibleHeight) {
       } else if (landingY != -1) {
         board[landingY][x].blockType = block.blockType;
         board[landingY][x].color = block.color;
+                if (block.blockType == BoardBlockType.FILLED) {
+          board[landingY][x].moveId = Math.random() + 1;
+          board[landingY][x].moveFrom = landingY - y;
+        }
         block.blockType = BoardBlockType.EMPTY;
         landingY--;
       }
@@ -270,13 +282,26 @@ export function digDown(board, brokenRows, visibleHeight, depth) {
   "worklet";
   const boardHeight = board.length;
   const boardWidth = board[0].length;
-  let newVisibleHeight = visibleHeight;
+   let newVisibleHeight = visibleHeight;
+  const riseId = Math.random() + 1;
   for (let i = brokenRows.length - 1; i >= 0; i--) {
     if (newVisibleHeight < boardHeight) {
       newVisibleHeight++;
     } else {
       board.splice(brokenRows[i], 1);
       board.push(createTerrainRow(boardWidth, depth));
+      for (let y = brokenRows[i]; y < boardHeight; y++) {
+        for (let x = 0; x < boardWidth; x++) {
+          const block = board[y][x];
+          if (block.moveId == riseId) {
+            block.moveFrom -= 1;
+          } else {
+            block.moveId = riseId;
+            block.moveFrom = -1;
+          }
+          block.breakId = 0;
+        }
+      }
     }
   }
   return newVisibleHeight;

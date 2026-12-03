@@ -3,9 +3,9 @@ import { DndProvider } from '@mgcrea/react-native-dnd';
 import React, { useEffect } from 'react';
 import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
-import { ReduceMotion, runOnJS, useSharedValue } from 'react-native-reanimated';
+import Animated, { interpolateColor, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { BoardBlockType, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, START_EMPTY_ROWS, START_VISIBLE_HEIGHT, applyGravity, breakLines, clearHoverBlocks, countEmptyTopRows, createPossibleBoardSpots, digDown, emptyPossibleBoardSpots, newStartBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/src/features/game/domain/Board';
+import { BREAK_ANIMATION_TIME, BoardBlockType, FALL_ANIMATION_TIME, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, START_EMPTY_ROWS, START_VISIBLE_HEIGHT, applyGravity, breakLines, clearHoverBlocks, countEmptyTopRows, createPossibleBoardSpots, digDown, emptyPossibleBoardSpots, newStartBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/src/features/game/domain/Board';
 import { StatsGameHud, StickyGameHud } from '@/src/features/game/components/GameHud';
 import BlockGrid from '@/src/features/game/components/BlockGrid';
 import { createRandomHand, createRandomHandWorklet } from '@/src/features/game/domain/Hand';
@@ -70,6 +70,18 @@ export const Game = (({gameMode}) => {
 
 	const scoreStorageId = useSharedValue(undefined);
 
+		const isBusy = useSharedValue(false);
+
+	const backgroundStyle = useAnimatedStyle(() => {
+		return {
+			backgroundColor: interpolateColor(
+				depth.value,
+				[0, 15, 40, 80],
+				['rgba(80, 52, 30, 0.85)', 'rgba(60, 60, 66, 0.85)', 'rgba(28, 30, 52, 0.9)', 'rgba(70, 18, 10, 0.9)']
+			)
+		};
+	});
+	
 	useEffect(() => {
 		if (scoreStorageId.value != undefined)
 			return;
@@ -77,6 +89,48 @@ export const Game = (({gameMode}) => {
 			scoreStorageId.value = id;
 		});
 	}, [scoreStorageId]);
+
+		const copyBoard = (source) => {
+		return source.map((row) => row.map((block) => ({ ...block })));
+	};
+
+	const checkBreaks = (pieceBlockCount, isFirstCheck) => {
+		const newBoard = copyBoard(board.value);
+		const brokenRows = breakLines(newBoard, visibleHeight.value);
+		board.value = newBoard;
+
+		if (brokenRows.length > 0) {
+			lastBrokenLine.value = 0;
+			combo.value += brokenRows.length;
+			score.value += brokenRows.length * boardWidth * (combo.value / 2) * pieceBlockCount;
+			setTimeout(() => digAfterBreak(brokenRows, pieceBlockCount), BREAK_ANIMATION_TIME);
+			return;
+		}
+
+		if (isFirstCheck) {
+			lastBrokenLine.value++;
+			if (lastBrokenLine.value >= handSize) {
+				combo.value = 0;
+			}
+		}
+		if (scoreStorageId.value != undefined) {
+			updateHighScore(scoreStorageId.value, {score: score.value, date: new Date().getTime(), type: gameMode});
+		}
+		isBusy.value = false;
+	};
+
+	const digAfterBreak = (brokenRows, pieceBlockCount) => {
+		const newBoard = copyBoard(board.value);
+		depth.value += brokenRows.length;
+		visibleHeight.value = digDown(newBoard, brokenRows, visibleHeight.value, depth.value);
+		applyGravity(newBoard, visibleHeight.value);
+		board.value = newBoard;
+		setTimeout(() => checkBreaks(pieceBlockCount, false), FALL_ANIMATION_TIME);
+	};
+
+	const startBreakCheck = (pieceBlockCount) => {
+		setTimeout(() => checkBreaks(pieceBlockCount, true), FALL_ANIMATION_TIME);
+	};
 
 	const handleDragEnd = ({ active, over }) => {
 		"worklet";
@@ -99,32 +153,8 @@ export const Game = (({gameMode}) => {
 			placePieceOntoBoard(newBoard, piece, dropX, dropY, BoardBlockType.FILLED);
 			applyGravity(newBoard, visibleHeight.value);
 
-			let linesBroken = 0;
-			let brokenRows = breakLines(newBoard, visibleHeight.value);
-			while (brokenRows.length > 0) {
-				linesBroken += brokenRows.length;
-				depth.value += brokenRows.length;
-				visibleHeight.value = digDown(newBoard, brokenRows, visibleHeight.value, depth.value);
-				applyGravity(newBoard, visibleHeight.value);
-				brokenRows = breakLines(newBoard, visibleHeight.value);
-			}
-
-			// add score from placing block
 			const pieceBlockCount = getBlockCount(piece);
 			score.value += pieceBlockCount;
-			if (linesBroken > 0) {
-				lastBrokenLine.value = 0;
-				combo.value += linesBroken;
-				// line break score + combo multiplier stuff
-				score.value += linesBroken * boardWidth * (combo.value / 2) * pieceBlockCount;
-			} else {
-				lastBrokenLine.value++;
-				if (lastBrokenLine.value >= handSize) {
-					combo.value = 0;
-				}
-			}
-			if (scoreStorageId)
-				runOnJS(updateHighScore)(scoreStorageId.value, {score: score.value, date: new Date().getTime(), type: gameMode});
 			
 			const newHand = [...hand.value];
 			newHand[draggingPiece.value] = null;
@@ -144,6 +174,9 @@ export const Game = (({gameMode}) => {
 				hand.value = newHand;
 			}
 			board.value = newBoard;
+			isBusy.value = true;
+			runOnJS(startBreakCheck)(pieceBlockCount);
+
 		} else {
 			board.value = clearHoverBlocks([...board.value]);
 		}
@@ -153,6 +186,7 @@ export const Game = (({gameMode}) => {
 
 	const handleBegin = (event, meta) => {
 		"worklet";
+		if (isBusy.value) {return;}
 		const handIndex = Number(meta.activeId.toString());
 		if (hand.value[handIndex] != null) {
 			draggingPiece.value = handIndex;
@@ -169,6 +203,8 @@ export const Game = (({gameMode}) => {
 
 	const handleUpdate = (event, {activeId, activeLayout, droppableActiveId}) => {
 		"worklet";
+		if (isBusy.value) {return;}
+
 		if (!droppableActiveId) {
 			board.value = clearHoverBlocks([...board.value]);
 			return;
@@ -191,14 +227,14 @@ export const Game = (({gameMode}) => {
 	return (        
 		<SafeAreaView style={styles.root}>
 			<GestureHandlerRootView style={styles.root}>
-				<View style={styles.root}>
+				<Animated.View style={[styles.root, backgroundStyle]}>
 					<StickyGameHud gameMode={gameMode} score={score}></StickyGameHud>
 					<DndProvider shouldDropWorklet={pieceOverlapsRectangle} springConfig={SPRING_CONFIG_MISSED_DRAG} onBegin={handleBegin} onFinalize={handleFinalize} onDragEnd={handleDragEnd} onUpdate={handleUpdate}>
 						<StatsGameHud score={score} combo={combo} lastBrokenLine={lastBrokenLine} hand={hand} depth={depth}></StatsGameHud>
 						<BlockGrid board={board} possibleBoardDropSpots={possibleBoardDropSpots} hand={hand} draggingPiece={draggingPiece} visibleHeight={visibleHeight}></BlockGrid>
 						<HandPieces hand={hand}></HandPieces>
 					</DndProvider>
-				</View>
+				</Animated.View>
 			</GestureHandlerRootView>
 		</SafeAreaView>
 	);

@@ -1,4 +1,4 @@
-import { BoardBlockType, forEachBoardBlock, GRID_BLOCK_SIZE, HITBOX_SIZE } from "@/src/features/game/domain/Board";
+import { BoardBlockType, FALL_ANIMATION_TIME, forEachBoardBlock, GRID_BLOCK_SIZE, HITBOX_SIZE } from "@/src/features/game/domain/Board";
 import { colorToHex } from "@/src/shared/utils/Color";
 import {
 	createEmptyBlockStyle,
@@ -20,11 +20,24 @@ function createBlockStyle(x, y, board, visibleHeight) {
     const placedBlockDirectionX = useSharedValue(0);
     const placedBlockDirectionY = useSharedValue(0);
     const placedBlockRotation = useSharedValue(0);
+    const moveOffset = useSharedValue(0);
 
     useAnimatedReaction(() => {
-        return board.value[y][x].blockType
+        return board.value[y][x].moveId
     }, (cur, prev) => {
-        if (cur == BoardBlockType.EMPTY && (prev == BoardBlockType.FILLED || prev == BoardBlockType.HOVERED_BREAK_EMPTY || prev == BoardBlockType.HOVERED_BREAK_FILLED)) {
+        if (prev != null && cur != 0 && cur != prev) {
+            const rows = board.value[y][x].moveFrom;
+            moveOffset.value = -rows * GRID_BLOCK_SIZE;
+            moveOffset.value = withTiming(0, {
+                duration: Math.min(FALL_ANIMATION_TIME, 60 * Math.abs(rows) + 80)
+            });
+        }
+    });
+
+    useAnimatedReaction(() => {
+        return board.value[y][x].breakId
+    }, (cur, prev) => {
+        if (prev != null && cur != 0 && cur != prev) {
             const angle = Math.random() * Math.PI * 2;
             const distance = 200;
             const rotation = (Math.random() - 0.5) * Math.PI * 2;
@@ -112,7 +125,7 @@ function createBlockStyle(x, y, board, visibleHeight) {
             };
         }
 
-        return {opacity: 1, ...style, transform: []};
+        return {opacity: 1, ...style, transform: [{ translateY: moveOffset.value }]};
     });
     
     return animatedStyle;
