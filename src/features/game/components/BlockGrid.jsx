@@ -6,7 +6,7 @@ import {
 } from "@/src/features/game/domain/Piece";
 import { useDroppable } from "@mgcrea/react-native-dnd";
 import { useEffect } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
 
 function encodeDndId(x, y) {
@@ -29,7 +29,7 @@ function createBlockStyle(x, y, board, visibleHeight) {
             const rows = board.value[y][x].moveFrom;
             moveOffset.value = -rows * GRID_BLOCK_SIZE;
             moveOffset.value = withTiming(0, {
-                duration: Math.min(FALL_ANIMATION_TIME, 60 * Math.abs(rows) + 80)
+            duration: Math.min(FALL_ANIMATION_TIME, 120 * Math.abs(rows) + 150)
             });
         }
     });
@@ -140,6 +140,7 @@ export default function BlockGrid({
 }) {
 	const blockElements = [];
 	const boardWidth = board.value[0].length;
+	const boardHeight = board.value.length;
 	forEachBoardBlock(board.value, (_block, x, y) => {
 		const blockStyle = createBlockStyle(x, y, board, visibleHeight);
 		const blockPositionStyle = {
@@ -178,18 +179,20 @@ export default function BlockGrid({
 		return style;
 	});
 	
-	return (
-		<Animated.View
-			style={[
-				styles.grid,
-				{
-					width: GRID_BLOCK_SIZE * boardWidth + 6,
-				},
-				gridStyle
-			]}
-		>
-			{blockElements}
-		</Animated.View>
+		return (
+		<View style={{ height: GRID_BLOCK_SIZE * boardHeight + 6 }}>
+			<Animated.View
+				style={[
+					styles.grid,
+					{
+						width: GRID_BLOCK_SIZE * boardWidth + 6,
+					},
+					gridStyle
+				]}
+			>
+				{blockElements}
+			</Animated.View>
+		</View>
 	);
 }
 

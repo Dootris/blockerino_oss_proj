@@ -6,7 +6,7 @@ export const HITBOX_SIZE = 12;
 export const DRAG_JUMP_LENGTH = 116;
 export const START_VISIBLE_HEIGHT = 3;
 export const START_EMPTY_ROWS = 2;
-export const FALL_ANIMATION_TIME = 300;
+export const FALL_ANIMATION_TIME = 500;
 export const BREAK_ANIMATION_TIME = 500;
 
 const TERRAIN_COLORS = {
@@ -270,6 +270,7 @@ export function breakLines(board, visibleHeight) {
     for (let col = 0; col < boardWidth; col++) {
       board[brokenRows[i]][col].blockType = BoardBlockType.EMPTY;
       board[brokenRows[i]][col].terrain = null;
+      board[brokenRows[i]][col].breakId = Math.random() + 1;
     }
   }
 
