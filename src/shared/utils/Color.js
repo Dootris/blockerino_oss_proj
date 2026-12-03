@@ -28,6 +28,16 @@ export const pixelColors = {
     white: "#FFFFFF",
 }
 
+// 투두 카테고리 색 (태그·비율 바)
+export const categoryColors = {
+    "공부": "#6FA8DC",
+    "과제": "#F59E5B",
+    "운동": "#5BB83A",
+    "일상": "#C79BE0",
+    "AI": "#4FD1C5",
+    "미분류": "#7A6B85",
+}
+
 export function hslToRgb({ h, s, l }) {
     'worklet';
     const f = (n) => {

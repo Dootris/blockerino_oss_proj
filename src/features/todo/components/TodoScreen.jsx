@@ -17,13 +17,16 @@ import {
   updateCompletionLog,
   todosForDate,
   createdAtOf,
+  setTodoCategory,
 } from "../domain/todo";
+import { DEFAULT_CATEGORY, categoryRatios, nextCategory } from "../domain/category";
+import { classifyTodo } from "../../infrastructure/todoApi";
 import { loadTodos, saveTodos, saveCompletionLog } from "../../../infrastructure/todoStorage";
 import { getBestScore } from "../../../infrastructure/Storage";
 import { completionLogAtom, useGameLink } from "../../../state/useGameLink";
 import { GameModeType } from "../../state/useAppState";
 import { addDays, formatDateLabel, toDateKey } from "../../../shared/utils/date";
-import { pixelColors as C } from "../../../shared/utils/Color";
+import { categoryColors, pixelColors as C } from "../../../shared/utils/Color";
 import Frame from "../../../shared/components/PixelFrame";
 import { AppHeader, SurfaceStrip, Stat, TabBar, TILE } from "../../../shared/components/PixelLayout";
 import WeekStrip from "./WeekStrip";
@@ -110,12 +113,32 @@ export default function TodoScreen({ onNavigate }) {
     setTodos((prev) => removeTodo(prev, id));
   };
 
+  // 추가: 일단 미분류로 넣고, AI(또는 키워드) 분류 결과가 오면 카테고리를 채운다
+  // 그 사이 사용자가 직접 카테고리를 바꿨으면 덮어쓰지 않는다
   const handleAdd = () => {
-    if (!isToday || !draft.trim()) return;
+    const text = draft.trim();
+    if (!isToday || !text) return;
     const id = String(Date.now());
-    setTodos((prev) => addTodo(prev, draft, id));
+    setTodos((prev) => addTodo(prev, text, id));
     setDraft("");
+    classifyTodo(text).then((category) => {
+      if (category === DEFAULT_CATEGORY) return;
+      setTodos((prev) =>
+        prev.some((t) => t.id === id && t.category === DEFAULT_CATEGORY) ? setTodoCategory(prev, id, category) : prev
+      );
+    });
   };
+
+  // 카테고리 태그를 누르면 다음 카테고리로 순환 (오늘만)
+  const handleCycleCategory = (id) => {
+    if (!isToday) return;
+    setTodos((prev) => {
+      const target = prev.find((t) => t.id === id);
+      return target ? setTodoCategory(prev, id, nextCategory(target.category)) : prev;
+    });
+  };
+
+  const ratios = categoryRatios(visibleTodos);
 
   const bestScoreText = bestScore == null ? "-" : String(bestScore);
 
@@ -162,6 +185,7 @@ export default function TodoScreen({ onNavigate }) {
                 readOnly={!isToday}
                 onToggle={() => handleToggle(todo.id)}
                 onRemove={() => handleRemove(todo.id)}
+                onCycleCategory={() => handleCycleCategory(todo.id)}
               />
             ))}
           </View>
@@ -220,6 +244,31 @@ export default function TodoScreen({ onNavigate }) {
             <Text style={s.cardSub}>지층 {themeLevel}단계</Text>
           </View>
           <WeekStrip days={last7Days} todayKey={todayKey} />
+
+          <Text style={[s.cardTitle, s.sectionGap]}>카테고리 비율</Text>
+          <View style={s.ratioTrack}>
+            {ratios.length === 0 ? (
+              <View style={s.ratioEmpty} />
+            ) : (
+              ratios.map((r) => (
+                <View key={r.category} style={{ flex: r.count, backgroundColor: categoryColors[r.category] }} />
+              ))
+            )}
+          </View>
+          <View style={s.legendRow}>
+            {ratios.length === 0 ? (
+              <Text style={s.legendText}>할 일을 추가하면 비율이 보여요</Text>
+            ) : (
+              ratios.map((r) => (
+                <View key={r.category} style={s.legendItem}>
+                  <View style={[s.legendDot, { backgroundColor: categoryColors[r.category] }]} />
+                  <Text style={s.legendText}>
+                    {r.category} {Math.round(r.ratio * 100)}%
+                  </Text>
+                </View>
+              ))
+            )}
+          </View>
         </Frame>
 
         {/* INVENTORY: 보상 대기 블럭 */}
@@ -261,13 +310,13 @@ export default function TodoScreen({ onNavigate }) {
 
 /* ---------- 작은 컴포넌트들 ---------- */
 
-function todoMetaText(todo) {
+function createdText(todo) {
   const created = createdAtOf(todo);
-  if (created == null) return todo.meta;
-  return `${formatDateLabel(toDateKey(created))} 추가`;
+  return created == null ? null : `${formatDateLabel(toDateKey(created))} 추가`;
 }
 
-function TodoRow({ todo, readOnly, onToggle, onRemove }) {
+function TodoRow({ todo, readOnly, onToggle, onRemove, onCycleCategory }) {
+  const metaText = createdText(todo);
   const scale = useSharedValue(1);
   const checkStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
@@ -301,7 +350,19 @@ function TodoRow({ todo, readOnly, onToggle, onRemove }) {
         <Text style={[s.rowText, todo.done && s.rowTextDone]} numberOfLines={2} ellipsizeMode="tail">
           {todo.text}
         </Text>
-        <Text style={s.rowMeta}>· {todoMetaText(todo)}</Text>
+        <View style={s.metaRow}>
+          <Pressable
+            onPress={onCycleCategory}
+            disabled={readOnly}
+            style={[s.tag, { borderColor: categoryColors[todo.category] }]}
+            accessibilityRole="button"
+            accessibilityLabel={`카테고리 ${todo.category}${readOnly ? "" : ", 눌러서 변경"}`}
+            hitSlop={6}
+          >
+            <Text style={[s.tagText, { color: categoryColors[todo.category] }]}>{todo.category}</Text>
+          </Pressable>
+          {metaText && <Text style={s.rowMeta}>{metaText}</Text>}
+        </View>
       </View>
       {todo.done && <Image source={TILE.gold} style={s.rowReward} />}
       {!readOnly && (
@@ -370,7 +431,10 @@ const s = StyleSheet.create({
   checkMark: { fontSize: 18, fontWeight: "900", color: C.white },
   rowText: { fontSize: 16, fontWeight: "700", color: C.text },
   rowTextDone: { color: C.sub, textDecorationLine: "line-through" },
-  rowMeta: { fontSize: 12, color: C.sub, marginTop: 2 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
+  rowMeta: { fontSize: 12, color: C.sub },
+  tag: { paddingHorizontal: 6, paddingVertical: 1, borderWidth: 2, backgroundColor: C.panel },
+  tagText: { fontSize: 11, fontWeight: "900" },
   rowReward: { width: 26, height: 26 },
   removeButton: {
     width: 30,
@@ -423,6 +487,21 @@ const s = StyleSheet.create({
   },
   progressSeg: { flex: 1, height: 14, backgroundColor: C.panel },
   progressSegDone: { backgroundColor: C.green },
+
+  ratioTrack: {
+    flexDirection: "row",
+    height: 20,
+    marginTop: 10,
+    borderWidth: 3,
+    borderColor: C.line,
+    backgroundColor: C.inset,
+    overflow: "hidden",
+  },
+  ratioEmpty: { flex: 1 },
+  legendRow: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
+  legendDot: { width: 10, height: 10 },
+  legendText: { fontSize: 12, color: C.sub },
 
   inventoryButton: {
     height: 56,
