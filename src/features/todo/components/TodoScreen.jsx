@@ -18,6 +18,8 @@ import {
   loadCompletionLog,
   saveCompletionLog,
 } from "../../../infrastructure/todoStorage";
+import { currentStreak } from "../domain/streak";
+import { toDateKey } from "../../../shared/utils/date";
 
 const TILE = {
   grass: require("../../../../assets/images/tiles/grass.png"),
@@ -80,6 +82,7 @@ export default function TodoScreen({ onNavigate }) {
   }, [completionLog, loaded]);
 
   const doneCount = countDone(todos);
+  const streak = currentStreak(completionLog, toDateKey(Date.now()));
 
   // 체크/해제: 투두의 completedAt과 날짜별 완료 기록을 같이 갱신
   const handleToggle = (id) => {
@@ -187,7 +190,7 @@ export default function TodoScreen({ onNavigate }) {
           <View style={s.statsRow}>
             <Stat label="최대 깊이" value="245" unit="m" />
             <View style={s.statDivider} />
-            <Stat label="연속 달성" value="7" unit="일" valueColor={C.orange} />
+            <Stat label="연속 달성" value={String(streak)} unit="일" valueColor={C.orange} />
             <View style={s.statDivider} />
             <Stat label="업적" value="1 / 10" />
           </View>
