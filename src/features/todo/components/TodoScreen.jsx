@@ -24,6 +24,7 @@ import { completionLogAtom, useGameLink } from "../../../state/useGameLink";
 import { GameModeType } from "../../state/useAppState";
 import { addDays, formatDateLabel, toDateKey } from "../../../shared/utils/date";
 import { pixelColors as C } from "../../../shared/utils/Color";
+import Frame from "../../../shared/components/PixelFrame";
 
 const TILE = {
   grass: require("../../../../assets/images/tiles/grass.png"),
@@ -303,19 +304,6 @@ function SurfaceStrip() {
   );
 }
 
-// 나무 테두리 + 모서리 못 패널
-function Frame({ children, style }) {
-  return (
-    <View style={[s.frame, style]}>
-      <View style={[s.stud, { top: -5, left: -5 }]} />
-      <View style={[s.stud, { top: -5, right: -5 }]} />
-      <View style={[s.stud, { bottom: -5, left: -5 }]} />
-      <View style={[s.stud, { bottom: -5, right: -5 }]} />
-      {children}
-    </View>
-  );
-}
-
 function todoMetaText(todo) {
   const created = createdAtOf(todo);
   if (created == null) return todo.meta;
@@ -453,22 +441,6 @@ const s = StyleSheet.create({
   surfaceTile: { width: 24, height: 24 },
 
   content: { padding: 16, gap: 18, paddingBottom: 24 },
-
-  frame: {
-    backgroundColor: C.panel,
-    borderWidth: 6,
-    borderColor: C.wood,
-    padding: 14,
-  },
-  stud: {
-    position: "absolute",
-    width: 8,
-    height: 8,
-    backgroundColor: C.stud,
-    borderWidth: 2,
-    borderColor: C.woodDark,
-    zIndex: 1,
-  },
 
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   title: { fontSize: 22, fontWeight: "900", color: C.text },

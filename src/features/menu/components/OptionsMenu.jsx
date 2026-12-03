@@ -1,4 +1,4 @@
-import { cssColors } from "@/src/shared/utils/Color";
+import { pixelColors } from "@/src/shared/utils/Color";
 import { MenuStateType, useAppState } from "@/src/features/state/useAppState";
 import { StyleSheet, Text, View } from "react-native";
 import SimplePopupView from "../../../shared/components/SimplePopupView";
@@ -8,9 +8,10 @@ export default function OptionsMenu() {
 	const [ appState, setAppState, _appendAppState, popAppState ] = useAppState();
 
 	return <SimplePopupView>
-		<StylizedButton onClick={popAppState} text="Back" backgroundColor={cssColors.spaceGray}></StylizedButton>
-		{ appState.containsGameMode() && 
-			<StylizedButton onClick={() => { setAppState(MenuStateType.MENU) }} text="Quit Run" backgroundColor={cssColors.brightNiceRed}></StylizedButton>
+		<Text style={styles.title}>설정</Text>
+		<StylizedButton onClick={popAppState} text="뒤로" backgroundColor={pixelColors.woodMid}></StylizedButton>
+		{ appState.containsGameMode() &&
+			<StylizedButton onClick={() => { setAppState(MenuStateType.MENU) }} text="게임 그만두기" backgroundColor={pixelColors.orange} textColor={pixelColors.textDark}></StylizedButton>
 		}
 	</SimplePopupView>
 }
@@ -26,6 +27,12 @@ function SettingLabel({title, description, children}) {
 }
 
 const styles = StyleSheet.create({
+	title: {
+		color: pixelColors.text,
+		fontSize: 24,
+		fontWeight: '900',
+		marginBottom: 16
+	},
 	settingLabelContainer: {
 		width: '80%',
 		height: 'auto',
@@ -42,13 +49,12 @@ const styles = StyleSheet.create({
 		justifyContent: 'flex-end',
 	},
 	settingTitle: {
-		color: 'white',
+		color: pixelColors.text,
 		fontSize: 16,
-		fontFamily: 'Silkscreen'
+		fontWeight: '900'
 	},
 	settingDesc: {
-		color: 'rgb(160, 160, 160)',
-		fontSize: 8,
-		fontFamily: 'Silkscreen'
+		color: pixelColors.sub,
+		fontSize: 10
 	}
 });
