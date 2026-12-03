@@ -7,7 +7,7 @@ import {
 import { useDroppable } from "@mgcrea/react-native-dnd";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
+import Animated, { Easing, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
 
 function encodeDndId(x, y) {
 	return `${x},${y}`;
@@ -20,17 +20,32 @@ function createBlockStyle(x, y, board, visibleHeight) {
     const placedBlockDirectionX = useSharedValue(0);
     const placedBlockDirectionY = useSharedValue(0);
     const placedBlockRotation = useSharedValue(0);
-    const moveOffset = useSharedValue(0);
+       const moveOffset = useSharedValue(0);
+    const landSquash = useSharedValue(1);
 
     useAnimatedReaction(() => {
         return board.value[y][x].moveId
     }, (cur, prev) => {
         if (prev != null && cur != 0 && cur != prev) {
             const rows = board.value[y][x].moveFrom;
+            const duration = Math.min(FALL_ANIMATION_TIME, 150 + 60 * Math.abs(rows));
             moveOffset.value = -rows * GRID_BLOCK_SIZE;
-            moveOffset.value = withTiming(0, {
-            duration: Math.min(FALL_ANIMATION_TIME, 120 * Math.abs(rows) + 150)
-            });
+
+            if (rows > 0) {
+                moveOffset.value = withTiming(0, {
+                    duration: duration,
+                    easing: Easing.in(Easing.quad)
+                });
+                landSquash.value = withDelay(duration, withSequence(
+                    withTiming(0.85, { duration: 60 }),
+                    withTiming(1, { duration: 120 })
+                ));
+            } else {
+                moveOffset.value = withTiming(0, {
+                    duration: duration,
+                    easing: Easing.out(Easing.quad)
+                });
+            }
         }
     });
 
@@ -125,7 +140,15 @@ function createBlockStyle(x, y, board, visibleHeight) {
             };
         }
 
-        return {opacity: 1, ...style, transform: [{ translateY: moveOffset.value }]};
+                const squashOffset = (1 - landSquash.value) * GRID_BLOCK_SIZE / 2;
+        return {
+            opacity: 1,
+            ...style,
+            transform: [
+                { translateY: moveOffset.value + squashOffset },
+                { scaleY: landSquash.value }
+            ]
+        };
     });
     
     return animatedStyle;

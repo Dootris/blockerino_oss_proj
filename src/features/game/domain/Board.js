@@ -6,6 +6,7 @@ export const HITBOX_SIZE = 12;
 export const DRAG_JUMP_LENGTH = 116;
 export const START_VISIBLE_HEIGHT = 3;
 export const START_EMPTY_ROWS = 2;
+export const MAX_TERRAIN_ROWS = 3;
 export const FALL_ANIMATION_TIME = 500;
 export const BREAK_ANIMATION_TIME = 500;
 
@@ -65,7 +66,7 @@ export function createTerrainRow(boardWidth, depth) {
   for (let x = 0; x < boardWidth; x++) {
     row.push(createTerrainBlock(depth));
   }
-  const holeCount = 2 + Math.floor(Math.random() * 2);
+  const holeCount = 1 + Math.floor(Math.random() * 3);
   let madeHoles = 0;
   while (madeHoles < holeCount) {
     const x = Math.floor(Math.random() * boardWidth);
@@ -278,7 +279,16 @@ export function breakLines(board, visibleHeight) {
 }
 
 
-
+export function countTerrainRows(board, visibleHeight) {
+  "worklet";
+  let count = 0;
+  for (let y = 0; y < visibleHeight; y++) {
+    if (board[y].some((block) => block.terrain != null)) {
+      count++;
+    }
+  }
+  return count;
+}
 export function digDown(board, brokenRows, visibleHeight, depth) {
   "worklet";
   const boardHeight = board.length;
@@ -286,6 +296,9 @@ export function digDown(board, brokenRows, visibleHeight, depth) {
    let newVisibleHeight = visibleHeight;
   const riseId = Math.random() + 1;
   for (let i = brokenRows.length - 1; i >= 0; i--) {
+    if (countTerrainRows(board, newVisibleHeight) >= MAX_TERRAIN_ROWS) {
+      continue;
+    }
     if (newVisibleHeight < boardHeight) {
       newVisibleHeight++;
     } else {

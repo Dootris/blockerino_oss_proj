@@ -7,6 +7,8 @@ import Animated, {
 	FadeOut,
 	ReanimatedLogLevel,
 	configureReanimatedLogger,
+	ReducedMotionConfig,
+	ReduceMotion,
 } from "react-native-reanimated";
 import Game from "@/src/features/game/components/Game";
 import React from "react";
@@ -38,6 +40,7 @@ export default function App() {
 	
 	return (
 		<Animated.View entering={FadeIn} exiting={FadeOut} style={styles.container}>
+			<ReducedMotionConfig mode={ReduceMotion.Never} />
 			{[...Array(25)].map((_, i) => (
 				<PieceParticle key={`particle${i}`} />
 			))}
