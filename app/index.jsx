@@ -19,6 +19,7 @@ import MainMenu from "@/src/features/menu/components/MainMenu";
 import HighScores from "@/src/features/menu/components/HighScoresMenu";
 import { PieceParticle } from "@/src/features/game/components/PieceParticle";
 import TodoScreen from "@/src/features/todo/components/TodoScreen";
+import RecordScreen from "@/src/features/record/components/RecordScreen";
 
 configureReanimatedLogger({
 	level: ReanimatedLogLevel.warn,
@@ -33,17 +34,26 @@ export default function App() {
 		SilkscreenBold: require("../assets/fonts/Silkscreen-Bold.ttf"),
 	});
 
-	const [ appState, , , popAppState ] = useAppState();
+	const [ appState, , appendAppState, popAppState ] = useAppState();
 
 	if (!loaded) return null;
 
 	const gameModeSearch = appState.containsGameMode();
 	const gameMode = gameModeSearch ? gameModeSearch.current : undefined;
 	const isTodo = appState.current === MenuStateType.TODO;
+	const isRecord = appState.current === MenuStateType.RECORD;
 
-	const onTodoNavigate = (tab) => {
-		if (tab === "game") popAppState();
-		// "record": 아직 연결 안 함
+	// 하단 탭 이동: 게임은 메인메뉴로 돌아가고, TODO/기록은 서로 맨 위 화면만 바꿔 끼운다
+	const TAB_STATES = { todo: MenuStateType.TODO, record: MenuStateType.RECORD };
+	const onTabNavigate = (tab) => {
+		if (tab === "game") {
+			popAppState();
+			return;
+		}
+		const target = TAB_STATES[tab];
+		if (!target || target === appState.current) return;
+		popAppState();
+		appendAppState(target);
 	};
 
 	return (
@@ -53,10 +63,15 @@ export default function App() {
 				<PieceParticle key={`particle${i}`} />
 			))}
 
-			{ (appState.containsState(MenuStateType.MENU) && !gameMode && !isTodo) && <MainMenu></MainMenu> }
+			{ (appState.containsState(MenuStateType.MENU) && !gameMode && !isTodo && !isRecord) && <MainMenu></MainMenu> }
 			{ isTodo && (
 				<View style={styles.fullScreen}>
-					<TodoScreen onNavigate={onTodoNavigate} />
+					<TodoScreen onNavigate={onTabNavigate} />
+				</View>
+			) }
+			{ isRecord && (
+				<View style={styles.fullScreen}>
+					<RecordScreen onNavigate={onTabNavigate} />
 				</View>
 			) }
 			{ gameMode && <Game gameMode={gameMode}></Game> }

@@ -65,3 +65,8 @@ export function last7Days(log, todayKey) {
 export function themeLevel(log) {
   return streakRuns(log).reduce((sum, len) => sum + Math.floor(len / THEME_STEP_DAYS), 0);
 }
+
+// 지금까지 완료한 할 일 총 개수 (삭제한 투두 포함)
+export function totalCompleted(log) {
+  return Object.values(log).reduce((sum, n) => sum + (n > 0 ? n : 0), 0);
+}

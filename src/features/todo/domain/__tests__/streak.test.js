@@ -4,6 +4,7 @@ import {
   isTodayAchieved,
   last7Days,
   themeLevel,
+  totalCompleted,
 } from "../streak";
 import { todosForDate, toggleTodo, updateCompletionLog } from "../todo";
 import { addDays, diffDays, formatDateLabel, toDateKey } from "../../../../shared/utils/date";
@@ -154,5 +155,12 @@ describe("todosForDate", () => {
 
   test("날짜 라벨", () => {
     expect(formatDateLabel("2026-12-03")).toBe("12월 3일 (목)");
+  });
+});
+
+describe("totalCompleted", () => {
+  test("날짜별 개수 합계", () => {
+    expect(totalCompleted({})).toBe(0);
+    expect(totalCompleted({ "2026-12-01": 2, "2026-12-03": 3 })).toBe(5);
   });
 });

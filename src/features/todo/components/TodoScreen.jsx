@@ -19,28 +19,22 @@ import {
   createdAtOf,
 } from "../domain/todo";
 import { loadTodos, saveTodos, saveCompletionLog } from "../../../infrastructure/todoStorage";
-import { getHighScores } from "../../../infrastructure/Storage";
+import { getBestScore } from "../../../infrastructure/Storage";
 import { completionLogAtom, useGameLink } from "../../../state/useGameLink";
 import { GameModeType } from "../../state/useAppState";
 import { addDays, formatDateLabel, toDateKey } from "../../../shared/utils/date";
 import { pixelColors as C } from "../../../shared/utils/Color";
 import Frame from "../../../shared/components/PixelFrame";
-
-const TILE = {
-  grass: require("../../../../assets/images/tiles/grass.png"),
-  stone: require("../../../../assets/images/tiles/stone.png"),
-  gold: require("../../../../assets/images/tiles/gold.png"),
-};
+import { AppHeader, SurfaceStrip, Stat, TabBar, TILE } from "../../../shared/components/PixelLayout";
+import WeekStrip from "./WeekStrip";
 
 const REWARD_SLOTS = 3;
 
 // 게임 모드별 하이스코어 중 최고 점수. 기록이 없으면 null
 async function loadBestScore() {
-  const lists = await Promise.all(
-    Object.values(GameModeType).map((mode) => getHighScores(mode, true, true, 1))
-  );
-  const best = Math.max(0, ...lists.flat().map((entry) => entry.score));
-  return best > 0 ? Math.floor(best) : null;
+  const scores = await Promise.all(Object.values(GameModeType).map(getBestScore));
+  const valid = scores.filter((score) => score != null);
+  return valid.length > 0 ? Math.max(...valid) : null;
 }
 
 export default function TodoScreen({ onNavigate }) {
@@ -127,7 +121,7 @@ export default function TodoScreen({ onNavigate }) {
 
   return (
     <View style={s.screen}>
-      <Header bestScoreText={bestScoreText} />
+      <AppHeader badgeLabel="최고 점수" badgeValue={bestScoreText} />
       <SurfaceStrip />
 
       <ScrollView contentContainerStyle={s.content}>
@@ -225,18 +219,7 @@ export default function TodoScreen({ onNavigate }) {
             <Text style={s.cardTitle}>최근 7일</Text>
             <Text style={s.cardSub}>지층 {themeLevel}단계</Text>
           </View>
-          <View style={s.weekRow}>
-            {last7Days.map((day) => (
-              <View key={day.date} style={s.weekDay}>
-                <View style={[s.weekCell, day.achieved && s.weekCellDone]}>
-                  <Image source={day.achieved ? TILE.gold : TILE.stone} style={[s.weekImg, !day.achieved && s.weekImgOff]} />
-                </View>
-                <Text style={[s.weekLabel, day.date === todayKey && s.weekLabelToday]}>
-                  {Number(day.date.slice(8))}
-                </Text>
-              </View>
-            ))}
-          </View>
+          <WeekStrip days={last7Days} todayKey={todayKey} />
         </Frame>
 
         {/* INVENTORY: 보상 대기 블럭 */}
@@ -277,32 +260,6 @@ export default function TodoScreen({ onNavigate }) {
 }
 
 /* ---------- 작은 컴포넌트들 ---------- */
-
-function Header({ bestScoreText }) {
-  return (
-    <View style={s.header}>
-      <View style={s.logoRow}>
-        <Image source={TILE.gold} style={s.logoIcon} />
-        <Text style={s.logo}>DOOTRIS</Text>
-      </View>
-      <View style={s.badge}>
-        <Text style={s.badgeLabel}>최고 점수</Text>
-        <Text style={s.badgeValue}>{bestScoreText}</Text>
-      </View>
-    </View>
-  );
-}
-
-// 지표면 느낌의 잔디 블럭 띠
-function SurfaceStrip() {
-  return (
-    <View style={s.surface}>
-      {Array.from({ length: 24 }).map((_, i) => (
-        <Image key={i} source={TILE.grass} style={s.surfaceTile} />
-      ))}
-    </View>
-  );
-}
 
 function todoMetaText(todo) {
   const created = createdAtOf(todo);
@@ -362,83 +319,11 @@ function TodoRow({ todo, readOnly, onToggle, onRemove }) {
   );
 }
 
-function Stat({ label, value, unit, valueColor }) {
-  return (
-    <View style={s.stat}>
-      <Text style={s.statLabel}>{label}</Text>
-      <Text style={[s.statValue, valueColor && { color: valueColor }]}>
-        {value}
-        {unit ? <Text style={s.statUnit}> {unit}</Text> : null}
-      </Text>
-    </View>
-  );
-}
-
-function TabBar({ active, onNavigate }) {
-  const tabs = [
-    { key: "game", label: "게임", icon: TILE.stone },
-    { key: "todo", label: "TODO", icon: TILE.gold },
-    { key: "record", label: "기록", icon: TILE.grass },
-  ];
-  return (
-    <View style={s.tabBar}>
-      {tabs.map((tab) => {
-        const isActive = tab.key === active;
-        return (
-          <Pressable
-            key={tab.key}
-            style={[s.tab, isActive && s.tabActive]}
-            onPress={() => onNavigate?.(tab.key)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
-          >
-            <Image source={tab.icon} style={s.tabIcon} />
-            <Text style={[s.tabText, isActive && s.tabTextActive]}>{tab.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 /* ---------- 스타일 ---------- */
 
 const s = StyleSheet.create({
   screen: { flex: 1, width: "100%", maxWidth: 480, alignSelf: "center", backgroundColor: C.bg },
   flex1: { flex: 1 },
-
-  header: {
-    height: 64,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: C.headerBg,
-    borderBottomWidth: 3,
-    borderColor: C.woodDark,
-  },
-  logoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  logoIcon: { width: 30, height: 30 },
-  logo: { fontSize: 26, fontWeight: "900", color: C.text, letterSpacing: 1 },
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 2,
-    backgroundColor: C.bg,
-    borderWidth: 3,
-    borderColor: C.woodMid,
-    alignItems: "center",
-  },
-  badgeLabel: { fontSize: 10, color: C.sub },
-  badgeValue: { fontSize: 16, fontWeight: "800", color: C.gold },
-
-  surface: {
-    height: 24,
-    flexDirection: "row",
-    overflow: "hidden",
-    borderBottomWidth: 3,
-    borderColor: C.woodDark,
-  },
-  surfaceTile: { width: 24, height: 24 },
 
   content: { padding: 16, gap: 18, paddingBottom: 24 },
 
@@ -539,23 +424,6 @@ const s = StyleSheet.create({
   progressSeg: { flex: 1, height: 14, backgroundColor: C.panel },
   progressSegDone: { backgroundColor: C.green },
 
-  weekRow: { flexDirection: "row", gap: 6, marginTop: 10 },
-  weekDay: { flex: 1, alignItems: "center", gap: 4 },
-  weekCell: {
-    width: "100%",
-    aspectRatio: 1,
-    backgroundColor: C.inset,
-    borderWidth: 3,
-    borderColor: C.line,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  weekCellDone: { borderColor: C.gold },
-  weekImg: { width: "80%", height: "80%" },
-  weekImgOff: { opacity: 0.25 },
-  weekLabel: { fontSize: 11, color: C.sub },
-  weekLabelToday: { color: C.text, fontWeight: "900" },
-
   inventoryButton: {
     height: 56,
     flexDirection: "row",
@@ -585,33 +453,5 @@ const s = StyleSheet.create({
   slotPlus: { fontSize: 20, color: C.line, fontWeight: "900" },
 
   statsRow: { flexDirection: "row", alignItems: "center" },
-  stat: { flex: 1, alignItems: "center", gap: 4 },
-  statLabel: { fontSize: 12, color: C.sub },
-  statValue: { fontSize: 22, fontWeight: "900", color: C.text },
-  statUnit: { fontSize: 14, fontWeight: "700" },
   statDivider: { width: 2, height: 40, backgroundColor: C.line },
-
-  tabBar: {
-    flexDirection: "row",
-    gap: 10,
-    padding: 12,
-    backgroundColor: C.headerBg,
-    borderTopWidth: 3,
-    borderColor: C.woodDark,
-  },
-  tab: {
-    flex: 1,
-    height: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: C.woodMid,
-    borderWidth: 3,
-    borderColor: C.woodDark,
-  },
-  tabActive: { backgroundColor: C.gold },
-  tabIcon: { width: 26, height: 26 },
-  tabText: { fontSize: 17, fontWeight: "900", color: C.text },
-  tabTextActive: { color: C.textDark },
 });

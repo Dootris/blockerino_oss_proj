@@ -1,0 +1,143 @@
+// 투두·기록 화면 공용 레이아웃 조각: 타일 이미지, 헤더, 지표면 띠, 하단 탭바
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { pixelColors as C } from "@/src/shared/utils/Color";
+
+export const TILE = {
+	grass: require("../../../assets/images/tiles/grass.png"),
+	stone: require("../../../assets/images/tiles/stone.png"),
+	gold: require("../../../assets/images/tiles/gold.png"),
+};
+
+// 로고 + 오른쪽 배지
+export function AppHeader({ badgeLabel, badgeValue }) {
+	return (
+		<View style={s.header}>
+			<View style={s.logoRow}>
+				<Image source={TILE.gold} style={s.logoIcon} />
+				<Text style={s.logo}>DOOTRIS</Text>
+			</View>
+			{badgeLabel != null && (
+				<View style={s.badge}>
+					<Text style={s.badgeLabel}>{badgeLabel}</Text>
+					<Text style={s.badgeValue}>{badgeValue}</Text>
+				</View>
+			)}
+		</View>
+	);
+}
+
+// 지표면 느낌의 잔디 블럭 띠
+export function SurfaceStrip() {
+	return (
+		<View style={s.surface}>
+			{Array.from({ length: 24 }).map((_, i) => (
+				<Image key={i} source={TILE.grass} style={s.surfaceTile} />
+			))}
+		</View>
+	);
+}
+
+// 라벨 + 큰 숫자 (누적 기록 카드 등)
+export function Stat({ label, value, unit, valueColor }) {
+	return (
+		<View style={s.stat}>
+			<Text style={s.statLabel}>{label}</Text>
+			<Text style={[s.statValue, valueColor && { color: valueColor }]}>
+				{value}
+				{unit ? <Text style={s.statUnit}> {unit}</Text> : null}
+			</Text>
+		</View>
+	);
+}
+
+// 하단 탭: game / todo / record
+export function TabBar({ active, onNavigate }) {
+	const tabs = [
+		{ key: "game", label: "게임", icon: TILE.stone },
+		{ key: "todo", label: "TODO", icon: TILE.gold },
+		{ key: "record", label: "기록", icon: TILE.grass },
+	];
+	return (
+		<View style={s.tabBar}>
+			{tabs.map((tab) => {
+				const isActive = tab.key === active;
+				return (
+					<Pressable
+						key={tab.key}
+						style={[s.tab, isActive && s.tabActive]}
+						onPress={() => onNavigate?.(tab.key)}
+						accessibilityRole="tab"
+						accessibilityState={{ selected: isActive }}
+					>
+						<Image source={tab.icon} style={s.tabIcon} />
+						<Text style={[s.tabText, isActive && s.tabTextActive]}>{tab.label}</Text>
+					</Pressable>
+				);
+			})}
+		</View>
+	);
+}
+
+const s = StyleSheet.create({
+	header: {
+		height: 64,
+		paddingHorizontal: 16,
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "space-between",
+		backgroundColor: C.headerBg,
+		borderBottomWidth: 3,
+		borderColor: C.woodDark,
+	},
+	logoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+	logoIcon: { width: 30, height: 30 },
+	logo: { fontSize: 26, fontWeight: "900", color: C.text, letterSpacing: 1 },
+	badge: {
+		paddingHorizontal: 10,
+		paddingVertical: 2,
+		backgroundColor: C.bg,
+		borderWidth: 3,
+		borderColor: C.woodMid,
+		alignItems: "center",
+	},
+	badgeLabel: { fontSize: 10, color: C.sub },
+	badgeValue: { fontSize: 16, fontWeight: "800", color: C.gold },
+
+	surface: {
+		height: 24,
+		flexDirection: "row",
+		overflow: "hidden",
+		borderBottomWidth: 3,
+		borderColor: C.woodDark,
+	},
+	surfaceTile: { width: 24, height: 24 },
+
+	stat: { flex: 1, alignItems: "center", gap: 4 },
+	statLabel: { fontSize: 12, color: C.sub },
+	statValue: { fontSize: 22, fontWeight: "900", color: C.text },
+	statUnit: { fontSize: 14, fontWeight: "700" },
+
+	tabBar: {
+		flexDirection: "row",
+		gap: 10,
+		padding: 12,
+		backgroundColor: C.headerBg,
+		borderTopWidth: 3,
+		borderColor: C.woodDark,
+	},
+	tab: {
+		flex: 1,
+		height: 56,
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 8,
+		backgroundColor: C.woodMid,
+		borderWidth: 3,
+		borderColor: C.woodDark,
+	},
+	tabActive: { backgroundColor: C.gold },
+	tabIcon: { width: 26, height: 26 },
+	tabText: { fontSize: 17, fontWeight: "900", color: C.text },
+	tabTextActive: { color: C.textDark },
+});
