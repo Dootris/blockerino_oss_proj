@@ -1,7 +1,8 @@
 // src/features/todo/components/TodoScreen.jsx
 // 투두 화면 UI (모바일 세로 레이아웃)
-// - 상태는 화면 안 useState, 로직은 domain/todo.js
-// - 처음 열릴 때 todoStorage에서 불러오고, todos가 바뀔 때마다 저장
+// - 투두 목록은 화면 안 useState, 완료 기록은 게임과 공유하는 completionLogAtom
+// - 로직은 domain/todo.js, domain/streak.js
+// - 처음 열릴 때 todoStorage에서 불러오고, 바뀔 때마다 저장
 import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView, Image, StyleSheet } from "react-native";
 import {
@@ -12,14 +13,9 @@ import {
   normalizeTodos,
   updateCompletionLog,
 } from "../domain/todo";
-import {
-  loadTodos,
-  saveTodos,
-  loadCompletionLog,
-  saveCompletionLog,
-} from "../../../infrastructure/todoStorage";
-import { currentStreak } from "../domain/streak";
-import { toDateKey } from "../../../shared/utils/date";
+import { loadTodos, saveTodos, saveCompletionLog } from "../../../infrastructure/todoStorage";
+import { useAtom } from "jotai";
+import { completionLogAtom, useGameLink } from "../../../state/useGameLink";
 
 const TILE = {
   grass: require("../../../../assets/images/tiles/grass.png"),
@@ -47,21 +43,22 @@ const REWARD_SLOTS = 3;
 export default function TodoScreen({ onNavigate }) {
   const [todos, setTodos] = useState([]);
   const [draft, setDraft] = useState("");
-  // 날짜별 완료 개수 기록 (투두를 지워도 유지)
-  const [completionLog, setCompletionLog] = useState({});
+  // 날짜별 완료 개수 기록 (투두를 지워도 유지). 게임과 공유하는 atom이고, 불러오기 전에는 null
+  const [completionLog, setCompletionLog] = useAtom(completionLogAtom);
+  const { currentStreak: streak } = useGameLink();
   // 불러오기가 끝나기 전에는 저장하지 않기 위한 표시
-  const [loaded, setLoaded] = useState(false);
+  const [todosLoaded, setTodosLoaded] = useState(false);
+  const loaded = todosLoaded && completionLog !== null;
 
-  // 처음 열릴 때 한 번 불러오기
+  // 처음 열릴 때 한 번 불러오기 (완료 기록은 completionLogAtom이 구독될 때 불러옴)
   useEffect(() => {
     let cancelled = false;
-    Promise.all([loadTodos(), loadCompletionLog()])
-      .then(([stored, storedLog]) => {
+    loadTodos()
+      .then((stored) => {
         if (cancelled) return;
         // 불러오는 동안 추가한 항목이 있으면 뒤에 이어 붙임
         setTodos((prev) => [...normalizeTodos(stored), ...prev]);
-        setCompletionLog(storedLog);
-        setLoaded(true);
+        setTodosLoaded(true);
       })
       .catch((e) => console.warn("투두 불러오기 실패", e));
     return () => {
@@ -82,7 +79,6 @@ export default function TodoScreen({ onNavigate }) {
   }, [completionLog, loaded]);
 
   const doneCount = countDone(todos);
-  const streak = currentStreak(completionLog, toDateKey(Date.now()));
 
   // 체크/해제: 투두의 completedAt과 날짜별 완료 기록을 같이 갱신
   const handleToggle = (id) => {
