@@ -1,3 +1,5 @@
+// [미사용] 앱이 TODO 페이지로 시작하고 게임/TODO/상점 페이지 + 공통 헤더로 바뀌면서 더 이상 화면에 연결하지 않는다.
+// 게임 시작은 GameStartPanel, 기록·설정은 공통 헤더 버튼(MainPages)으로 옮김. 참고용으로 파일만 남겨 둔다 (#44).
 import { useEffect } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { BounceInUp, Easing, FadeIn, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";

@@ -1,7 +1,7 @@
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 
 export const MenuStateType = {
-	MENU: 'menu',
+	MENU: 'menu', // 스택 맨 아래 = 기본 페이지(게임/TODO/상점)
 	OPTIONS: 'options',
 	HIGH_SCORES: 'highscores',
 	TODO: 'todo',
@@ -68,6 +68,7 @@ function createAppStateFunctions(setAppStateAtom) {
 				return current.prev;
 			} else {
 				console.warn("Tried to pop app state with no previous state!");
+				return current;
 			}
 		});
 	}
@@ -87,4 +88,50 @@ export function useAppStateValue() {
 export function useSetAppState() {
 	const setState = useSetAtom(appStateAtom);
 	return createAppStateFunctions(setState);
+}
+
+// ── 페이지 전환 (게임 / TODO / 상점) ─────────────────────────────
+// 앱은 TODO 페이지로 시작하고, 세 페이지를 가로로 나열해 스와이프·하단 탭바로 오간다.
+// 위의 AppState 스택은 기록·설정·최고 기록처럼 페이지 위에 겹치는 화면에만 쓴다 (맨 아래는 MENU = 페이지).
+
+export const PageType = {
+	GAME: 'game',
+	TODO: 'todo',
+	SHOP: 'shop',
+};
+
+// 가로 배치 순서 (하단 탭바 순서와 같다)
+export const PAGES = [PageType.GAME, PageType.TODO, PageType.SHOP];
+
+const pageAtom = atom(PageType.TODO);
+// 진행 중인 게임 모드. null이면 게임 페이지에 시작 패널이 보인다
+const activeGameAtom = atom(null);
+// 새 판을 시작할 때마다 +1 (Game을 새로 마운트하는 key)
+const gameSessionAtom = atom(0);
+
+export function usePages() {
+	const [ page, setPage ] = useAtom(pageAtom);
+	const [ gameMode, setGameMode ] = useAtom(activeGameAtom);
+	const [ gameSession, setGameSession ] = useAtom(gameSessionAtom);
+	const setAppStateAtom = useSetAtom(appStateAtom);
+
+	// 겹친 화면(설정·기록 등)을 모두 닫고 페이지만 남김
+	const closeOverlays = () => setAppStateAtom(new AppState(MenuStateType.MENU));
+
+	// 새 판 시작: 게임 페이지로 이동
+	const startGame = (mode) => {
+		setGameMode(mode);
+		setGameSession((n) => n + 1);
+		closeOverlays();
+		setPage(PageType.GAME);
+	};
+
+	// 게임 그만두기: 판을 끝내고(다음엔 시작 패널) TODO 페이지로 이동
+	const quitGame = () => {
+		setGameMode(null);
+		closeOverlays();
+		setPage(PageType.TODO);
+	};
+
+	return { page, setPage, gameMode, gameSession, startGame, quitGame };
 }

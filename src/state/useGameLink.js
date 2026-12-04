@@ -20,10 +20,13 @@
 //   isTodayAchieved boolean  오늘 투두를 1개 이상 완료했는지
 //   themeLevel      number   연속 7일을 채울 때마다 +1 (끊겨도 깎이지 않음)
 //   last7Days       { date: "YYYY-MM-DD", achieved: boolean }[]  6일 전 ~ 오늘
+//   ※ 상점 보호권으로 지킨 날(protectedDaysAtom)도 전부 "달성"으로 계산된다
 //
 // TODO(#24): 보상 블럭 대기열은 #24에서 이 파일에 같이 둔다 (예: rewardQueueAtom)
 import { atom, useAtomValue } from "jotai";
-import { loadCompletionLog } from "@/src/infrastructure/todoStorage";
+import { loadCompletionLog, loadProtectedDays, saveProtectedDays } from "@/src/infrastructure/todoStorage";
+import { normalizeProtectedDays } from "@/src/features/shop/domain/items";
+import { persistedAtom } from "./persistedAtom";
 import {
   bestStreak,
   currentStreak,
@@ -42,16 +45,25 @@ completionLogAtom.onMount = (set) => {
     .catch((e) => console.warn("완료 기록 불러오기 실패", e));
 };
 
+// 보호권으로 달성 인정한 날 ["YYYY-MM-DD"] (completionLog와 따로 저장, 쓰면 바로 저장됨)
+export const protectedDaysAtom = persistedAtom(
+  loadProtectedDays,
+  normalizeProtectedDays,
+  saveProtectedDays,
+  "보호된 날 목록"
+);
+
 // 게임에 넘기는 값 묶음 (읽기 전용)
 export const gameLinkAtom = atom((get) => {
   const log = get(completionLogAtom) ?? {};
+  const protectedDays = get(protectedDaysAtom) ?? [];
   const todayKey = toDateKey(Date.now());
   return {
-    currentStreak: currentStreak(log, todayKey),
-    bestStreak: bestStreak(log),
-    isTodayAchieved: isTodayAchieved(log, todayKey),
-    themeLevel: themeLevel(log),
-    last7Days: last7Days(log, todayKey),
+    currentStreak: currentStreak(log, todayKey, protectedDays),
+    bestStreak: bestStreak(log, protectedDays),
+    isTodayAchieved: isTodayAchieved(log, todayKey, protectedDays),
+    themeLevel: themeLevel(log, protectedDays),
+    last7Days: last7Days(log, todayKey, protectedDays),
   };
 });
 

@@ -11,14 +11,12 @@ import Animated, {
 	ReducedMotionConfig,
 	ReduceMotion,
 } from "react-native-reanimated";
-import Game from "@/src/features/game/components/Game";
 import React from "react";
 import OptionsMenu from "@/src/features/menu/components/OptionsMenu";
 import { MenuStateType, useAppState } from "@/src/features/state/useAppState";
-import MainMenu from "@/src/features/menu/components/MainMenu";
 import HighScores from "@/src/features/menu/components/HighScoresMenu";
 import { PieceParticle } from "@/src/features/game/components/PieceParticle";
-import TodoScreen from "@/src/features/todo/components/TodoScreen";
+import MainPages from "@/src/features/pages/components/MainPages";
 import RecordScreen from "@/src/features/record/components/RecordScreen";
 
 configureReanimatedLogger({
@@ -38,24 +36,6 @@ export default function App() {
 
 	if (!loaded) return null;
 
-	const gameModeSearch = appState.containsGameMode();
-	const gameMode = gameModeSearch ? gameModeSearch.current : undefined;
-	const isTodo = appState.current === MenuStateType.TODO;
-	const isRecord = appState.current === MenuStateType.RECORD;
-
-	// 하단 탭 이동: 게임은 메인메뉴로 돌아가고, TODO/기록은 서로 맨 위 화면만 바꿔 끼운다
-	const TAB_STATES = { todo: MenuStateType.TODO, record: MenuStateType.RECORD };
-	const onTabNavigate = (tab) => {
-		if (tab === "game") {
-			popAppState();
-			return;
-		}
-		const target = TAB_STATES[tab];
-		if (!target || target === appState.current) return;
-		popAppState();
-		appendAppState(target);
-	};
-
 	return (
 		<Animated.View entering={FadeIn} exiting={FadeOut} style={styles.container}>
 			<ReducedMotionConfig mode={ReduceMotion.Never} />
@@ -63,20 +43,22 @@ export default function App() {
 				<PieceParticle key={`particle${i}`} />
 			))}
 
-			{ (appState.containsState(MenuStateType.MENU) && !gameMode && !isTodo && !isRecord) && <MainMenu></MainMenu> }
-			{ isTodo && (
-				<View style={styles.fullScreen}>
-					<TodoScreen onNavigate={onTabNavigate} />
+			{/* 기본 화면: 게임 / TODO / 상점 페이지 (TODO로 시작) */}
+			<View style={styles.fullScreen}>
+				<MainPages />
+			</View>
+
+			{/* 페이지 위에 겹치는 화면 (AppState 스택): 기록 → 최고 기록 → 설정 순으로 위에 그림 */}
+			{ appState.containsState(MenuStateType.RECORD) && (
+				<View style={styles.overlay}>
+					<RecordScreen
+						onClose={popAppState}
+						onOpenHighScores={() => appendAppState(MenuStateType.HIGH_SCORES)}
+					/>
 				</View>
 			) }
-			{ isRecord && (
-				<View style={styles.fullScreen}>
-					<RecordScreen onNavigate={onTabNavigate} />
-				</View>
-			) }
-			{ gameMode && <Game gameMode={gameMode}></Game> }
-			{ appState.containsState(MenuStateType.OPTIONS) && <OptionsMenu></OptionsMenu> }
 			{ appState.containsState(MenuStateType.HIGH_SCORES) && <HighScores></HighScores>}
+			{ appState.containsState(MenuStateType.OPTIONS) && <OptionsMenu></OptionsMenu> }
 		</Animated.View>
 	);
 }
@@ -93,5 +75,14 @@ const styles = StyleSheet.create({
 	fullScreen: {
 		width: '100%',
 		height: '100%',
+	},
+	overlay: {
+		position: 'absolute',
+		top: 0,
+		left: 0,
+		right: 0,
+		bottom: 0,
+		zIndex: 50,
+		backgroundColor: 'rgba(0, 0, 0, 0.6)',
 	}
 });

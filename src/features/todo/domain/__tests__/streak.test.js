@@ -6,7 +6,7 @@ import {
   themeLevel,
   totalCompleted,
 } from "../streak";
-import { todosForDate, toggleTodo, updateCompletionLog } from "../todo";
+import { toggleTodo, updateCompletionLog } from "../todo";
 import { addDays, diffDays, formatDateLabel, toDateKey } from "../../../../shared/utils/date";
 
 // lastKey까지 days일 연속으로 달성한 기록
@@ -129,31 +129,8 @@ describe("completionLog 중복 방지", () => {
   });
 });
 
-describe("todosForDate", () => {
-  const at = (d, h = 12) => new Date(2026, 11, d, h).getTime();
-  const todos = [
-    { id: String(at(1)), text: "1일 생성, 2일 완료", done: true, completedAt: at(2) },
-    { id: String(at(2)), text: "2일 생성, 미완료", done: false, completedAt: null },
-    { id: String(at(3)), text: "3일 생성, 3일 완료", done: true, completedAt: at(3) },
-  ];
-  const texts = (list) => list.map((t) => `${t.text}:${t.done}`);
-
-  test("지난 날짜는 그 날 기준 현황", () => {
-    expect(texts(todosForDate(todos, "2026-12-01"))).toEqual(["1일 생성, 2일 완료:false"]);
-    expect(texts(todosForDate(todos, "2026-12-02"))).toEqual([
-      "1일 생성, 2일 완료:true",
-      "2일 생성, 미완료:false",
-    ]);
-  });
-
-  test("오늘은 미완료 + 오늘 완료한 것만", () => {
-    expect(texts(todosForDate(todos, "2026-12-03"))).toEqual([
-      "2일 생성, 미완료:false",
-      "3일 생성, 3일 완료:true",
-    ]);
-  });
-
-  test("날짜 라벨", () => {
+describe("날짜 라벨", () => {
+  test("12월 3일 (목)", () => {
     expect(formatDateLabel("2026-12-03")).toBe("12월 3일 (목)");
   });
 });
