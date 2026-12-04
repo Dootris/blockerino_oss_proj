@@ -1,33 +1,32 @@
 import { Pressable, StyleSheet, Text } from "react-native";
+import { pixelColors as C } from "@/src/shared/utils/Color";
 
-
-export default function StylizedButton({text, onClick, backgroundColor, centered, borderColor}) {
+// 픽셀 광산 톤 버튼 (각진 모서리 + 진한 나무 테두리)
+export default function StylizedButton({text, onClick, backgroundColor, centered, borderColor, textColor}) {
     if (centered == undefined) {
         centered = true;
     }
-    return <Pressable onPress={onClick} style={[styles.stylizedButton, {
-            backgroundColor, alignSelf: 
-            centered ? 'center' : 'flex-start', 
-            borderWidth: 2, 
-            borderColor: borderColor ? borderColor : "transparent"
+    return <Pressable onPress={onClick} accessibilityRole="button" style={[styles.stylizedButton, {
+            backgroundColor: backgroundColor ? backgroundColor : C.woodMid,
+            alignSelf: centered ? 'center' : 'flex-start',
+            borderColor: borderColor ? borderColor : C.woodDark
         }]}>
-        <Text style={styles.stylizedButtonText}>{text}</Text>
+        <Text style={[styles.stylizedButtonText, { color: textColor ? textColor : C.text }]}>{text}</Text>
     </Pressable>
 }
 
 const styles = StyleSheet.create({
 	stylizedButton: {
-		width: 160,
-		height: 30,
-		borderRadius: 10,
+		minWidth: 160,
+		height: 44,
+		paddingHorizontal: 14,
+		borderWidth: 3,
 		justifyContent: 'center',
 		alignItems: 'center',
 		margin: 4
 	},
 	stylizedButtonText: {
-		fontSize: 18,
-		color: 'white',
-		fontFamily: 'Silkscreen',
-        fontWeight: '100'
+		fontSize: 16,
+		fontWeight: '900'
 	}
 });

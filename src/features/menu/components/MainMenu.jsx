@@ -1,10 +1,12 @@
 import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { BounceInUp, Easing, FadeIn, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { MenuStateType, useSetAppState } from "@/src/features/state/useAppState";
-import { cssColors } from "@/src/shared/utils/Color";
+import { pixelColors } from "@/src/shared/utils/Color";
 import { GameModeType } from '@/src/features/state/useAppState';
 import { PieceView } from "@/src/features/game/components/PieceView";
+
+const goldTile = require("../../../../assets/images/tiles/gold.png");
 
 const logoBPiece = {
 	matrix: [
@@ -43,42 +45,43 @@ export default function MainMenu() {
 	return <View style={styles.container}>
 
 		<BlockerinoLogo style={{position: 'absolute', bottom: 10, left: 10}} blockSize={5}></BlockerinoLogo>
-		<Animated.Text entering={BounceInUp.duration(800)} style={[styles.logo]}>
-			blockerino
-		</Animated.Text>
+		<Animated.View entering={BounceInUp.duration(800)} style={styles.logoRow}>
+			<Image source={goldTile} style={styles.logoIcon} />
+			<Text style={styles.logo}>DOOTRIS</Text>
+		</Animated.View>
 
 		<MainButton
 			onClick={() => {
 				appendAppState(GameModeType.Classic);
 			}}
-			backgroundColor={cssColors.brightNiceRed}
-			title={"Classic ∞"}
-			flavorText={"classical line breaking"}
+			backgroundColor={pixelColors.gold}
+			title={"클래식 ∞"}
+			flavorText={"줄을 채워 깨는 기본 모드"}
 			idleBounce={true}
 		/>
 		<MainButton
 			onClick={() => {
 				appendAppState(GameModeType.Chaos);
 			}}
-			backgroundColor={cssColors.pitchBlack}
-			title={"Chaos !?"}
-			flavorText={"10x10, 5 piece hand!?"}
-			style={{ borderWidth: 2, borderColor: "rgb(50, 50, 50)" }}
-			textStyle={{ color: "white" }}
+			backgroundColor={pixelColors.inset}
+			title={"카오스 !?"}
+			flavorText={"10x10 판, 손패 5개!?"}
+			style={{ borderColor: pixelColors.line }}
+			textStyle={{ color: pixelColors.text }}
 			idleBounceRotate={true}
 		/>
 		<MainButton onClick = {() => {
+			appendAppState(MenuStateType.TODO)
+		}} backgroundColor={pixelColors.green} title={"오늘의 할 일"} />
+		<MainButton onClick = {() => {
 			appendAppState(MenuStateType.HIGH_SCORES)
-		}} backgroundColor={cssColors.pink} title={"High Scores"} />
+		}} backgroundColor={pixelColors.woodMid} title={"최고 기록"} textStyle={{ color: pixelColors.text }} />
 		<MainButton onClick = {() => {
 			appendAppState(MenuStateType.OPTIONS)
-		}} backgroundColor={cssColors.green} title={"Options"} />
-		<MainButton onClick = {() => {
-			appendAppState(MenuStateType.TODO)
-		}} backgroundColor={cssColors.spaceGray} title={"TODO"} textStyle={{ color: "white" }} />
+		}} backgroundColor={pixelColors.woodMid} title={"설정"} textStyle={{ color: pixelColors.text }} />
 
 		<Animated.Text entering={FadeIn} style={styles.footer}>
-			beta version
+			베타 버전
 		</Animated.Text>
 	</View>
 }
@@ -192,13 +195,24 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 		width: '100%',
-		height: '100%'
+		height: '100%',
+		backgroundColor: 'rgba(31, 23, 38, 0.88)'
+	},
+	logoRow: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 12,
+		marginBottom: 50,
+	},
+	logoIcon: {
+		width: 44,
+		height: 44,
 	},
 	logo: {
-		fontFamily: "Silkscreen",
-		fontSize: 40,
-		color: "#FFF",
-		marginBottom: 50,
+		fontSize: 44,
+		fontWeight: "900",
+		letterSpacing: 2,
+		color: pixelColors.text,
 		textAlign: "center",
 	},
 	button: {
@@ -207,8 +221,8 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		alignItems: "center",
 		marginBottom: 20,
-		borderRadius: 8,
-		borderWidth: 2
+		borderWidth: 3,
+		borderColor: pixelColors.woodDark
 	},
 	buttonPressable: {
 		width: "80%",
@@ -216,25 +230,23 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		alignItems: "center",
 		marginBottom: 20,
-		borderRadius: 10,
 		maxWidth: 420
 	},
 	buttonText: {
-		fontFamily: "Silkscreen",
-		fontSize: 24,
-		color: "black",
+		fontSize: 22,
+		fontWeight: "900",
+		color: pixelColors.textDark,
 		textAlign: 'center'
 	},
 	buttonFlavorText: {
-		fontFamily: "Silkscreen",
-		fontSize: 14,
-		color: "rgb(30, 30, 30)",
+		fontSize: 12,
+		fontWeight: "700",
+		color: pixelColors.textDark,
 		textAlign: 'center'
 	},
 	footer: {
-		fontFamily: "Silkscreen",
-		fontSize: 16,
-		color: "#555",
+		fontSize: 14,
+		color: pixelColors.sub,
 		position: "absolute",
 		bottom: 20,
 	},

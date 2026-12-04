@@ -6,6 +6,38 @@ export const cssColors = {
     spaceGray: "rgb(90, 90, 90)"
 }
 
+// 픽셀 광산 톤 공용 팔레트 (투두 화면·메뉴 공통)
+export const pixelColors = {
+    bg: "#1F1726",
+    panel: "#2A2030",
+    inset: "#1A1420",
+    wood: "#7A4A26",
+    woodMid: "#5A3A22",
+    woodDark: "#1A0F08",
+    headerBg: "#2A1C14",
+    buttonDark: "#3A2A1E",
+    stud: "#E8BE73",
+    line: "#4A3654",
+    text: "#F2E6C8",
+    textDark: "#2A1C14",
+    sub: "#B8A9BF",
+    gold: "#F2B93B",
+    green: "#5BB83A",
+    greenDark: "#2E5E1C",
+    orange: "#F59E5B",
+    white: "#FFFFFF",
+}
+
+// 투두 카테고리 색 (태그·비율 바)
+export const categoryColors = {
+    "공부": "#6FA8DC",
+    "과제": "#F59E5B",
+    "운동": "#5BB83A",
+    "일상": "#C79BE0",
+    "AI": "#4FD1C5",
+    "미분류": "#7A6B85",
+}
+
 export function hslToRgb({ h, s, l }) {
     'worklet';
     const f = (n) => {

@@ -46,3 +46,9 @@ export async function createHighScore(score) {
     AsyncStorage.setItem(id, JSON.stringify(score));
     return id;
 }
+
+// 게임 모드의 최고 점수. 기록이 없으면 null
+export async function getBestScore(gameMode) {
+    const scores = await getHighScores(gameMode, true, true, 1);
+    return scores.length > 0 ? Math.floor(scores[0].score) : null;
+}
