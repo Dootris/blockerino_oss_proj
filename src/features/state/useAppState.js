@@ -68,6 +68,7 @@ function createAppStateFunctions(setAppStateAtom) {
 				return current.prev;
 			} else {
 				console.warn("Tried to pop app state with no previous state!");
+				return current;
 			}
 		});
 	}

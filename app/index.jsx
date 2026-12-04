@@ -17,6 +17,7 @@ import { MenuStateType, useAppState } from "@/src/features/state/useAppState";
 import HighScores from "@/src/features/menu/components/HighScoresMenu";
 import { PieceParticle } from "@/src/features/game/components/PieceParticle";
 import MainPages from "@/src/features/pages/components/MainPages";
+import RecordScreen from "@/src/features/record/components/RecordScreen";
 
 configureReanimatedLogger({
 	level: ReanimatedLogLevel.warn,
@@ -31,7 +32,7 @@ export default function App() {
 		SilkscreenBold: require("../assets/fonts/Silkscreen-Bold.ttf"),
 	});
 
-	const [ appState ] = useAppState();
+	const [ appState, , appendAppState, popAppState ] = useAppState();
 
 	if (!loaded) return null;
 
@@ -47,9 +48,17 @@ export default function App() {
 				<MainPages />
 			</View>
 
-			{/* 페이지 위에 겹치는 화면 (AppState 스택) */}
-			{ appState.containsState(MenuStateType.OPTIONS) && <OptionsMenu></OptionsMenu> }
+			{/* 페이지 위에 겹치는 화면 (AppState 스택): 기록 → 최고 기록 → 설정 순으로 위에 그림 */}
+			{ appState.containsState(MenuStateType.RECORD) && (
+				<View style={styles.overlay}>
+					<RecordScreen
+						onClose={popAppState}
+						onOpenHighScores={() => appendAppState(MenuStateType.HIGH_SCORES)}
+					/>
+				</View>
+			) }
 			{ appState.containsState(MenuStateType.HIGH_SCORES) && <HighScores></HighScores>}
+			{ appState.containsState(MenuStateType.OPTIONS) && <OptionsMenu></OptionsMenu> }
 		</Animated.View>
 	);
 }
@@ -66,5 +75,14 @@ const styles = StyleSheet.create({
 	fullScreen: {
 		width: '100%',
 		height: '100%',
+	},
+	overlay: {
+		position: 'absolute',
+		top: 0,
+		left: 0,
+		right: 0,
+		bottom: 0,
+		zIndex: 50,
+		backgroundColor: 'rgba(0, 0, 0, 0.6)',
 	}
 });

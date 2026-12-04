@@ -4,14 +4,15 @@
 // - 가로 ScrollView + pagingEnabled (웹에서는 CSS scroll-snap으로 동작)
 // - 게임 페이지에서는 스와이프를 끈다 (블럭 드래그와 충돌). 나갈 때는 하단 탭바로만
 // - 페이지를 벗어나도 Game은 언마운트하지 않는다 (진행 중인 판 유지)
-// - 공통 헤더(로고 + 보유 골드) / 지표면 띠 / 하단 탭바는 여기서 한 번만 그린다
+// - 공통 헤더(로고 + 보유 골드 + 기록·설정 버튼) / 지표면 띠 / 하단 탭바는 여기서 한 번만 그린다
+//   기록·설정은 AppState 스택에 올려 페이지 위에 띄운다 (app/index.jsx가 그림)
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Game from "@/src/features/game/components/Game";
 import GameStartPanel from "@/src/features/game/components/GameStartPanel";
 import TodoScreen from "@/src/features/todo/components/TodoScreen";
 import ShopScreen from "@/src/features/shop/components/ShopScreen";
-import { PAGES, PageType, usePages } from "@/src/features/state/useAppState";
+import { MenuStateType, PAGES, PageType, useAppState, usePages } from "@/src/features/state/useAppState";
 import { useEquippedSkin, useWallet } from "@/src/state/useWallet";
 import { AppHeader, SurfaceStrip, TabBar } from "@/src/shared/components/PixelLayout";
 import { pixelColors as C } from "@/src/shared/utils/Color";
@@ -19,8 +20,19 @@ import { pixelColors as C } from "@/src/shared/utils/Color";
 // 스크롤이 멈췄다고 보는 시간 (onMomentumScrollEnd가 웹에서 안 와서 onScroll + 타이머로 판정)
 const SCROLL_SETTLE_MS = 120;
 
-export default function MainPages({ headerRight }) {
+export default function MainPages() {
 	const { page, setPage, gameMode, gameSession, startGame } = usePages();
+	const [ appState, , appendAppState ] = useAppState();
+	// 이미 떠 있으면 다시 쌓지 않음
+	const openOverlay = (type) => {
+		if (!appState.containsState(type)) appendAppState(type);
+	};
+	const headerRight = (
+		<>
+			<HeaderButton label="기록" onPress={() => openOverlay(MenuStateType.RECORD)} />
+			<HeaderButton label="설정" onPress={() => openOverlay(MenuStateType.OPTIONS)} />
+		</>
+	);
 	const { balance } = useWallet();
 	const skin = useEquippedSkin();
 
@@ -103,7 +115,24 @@ export default function MainPages({ headerRight }) {
 	);
 }
 
+function HeaderButton({ label, onPress }) {
+	return (
+		<Pressable style={s.headerButton} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+			<Text style={s.headerButtonText}>{label}</Text>
+		</Pressable>
+	);
+}
+
 const s = StyleSheet.create({
+	headerButton: {
+		height: 40,
+		paddingHorizontal: 10,
+		backgroundColor: C.woodMid,
+		borderWidth: 3,
+		borderColor: C.woodDark,
+		justifyContent: "center",
+	},
+	headerButtonText: { fontSize: 14, fontWeight: "900", color: C.text },
 	screen: { flex: 1, width: "100%", height: "100%", backgroundColor: C.bg },
 	pager: { flex: 1, overflow: "hidden" },
 	scroll: { flex: 1 },

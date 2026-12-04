@@ -1,7 +1,9 @@
 // src/features/record/components/RecordScreen.jsx
-// 기록 탭: 연속 달성일, 최근 7일 달성 스트립, 최고 점수, 완료한 할 일 총 개수
+// 기록 화면: 연속 달성일, 최근 7일 달성 스트립, 최고 점수, 완료한 할 일 총 개수
+// - 공통 헤더의 "기록" 버튼으로 페이지 위에 띄우고, 닫기로 닫는다
+// - "최고 기록" 버튼으로 기존 HighScoresMenu(모드별 상위 10개)를 연다
 import React, { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAtomValue } from "jotai";
 import { completionLogAtom, useGameLink } from "@/src/state/useGameLink";
 import { totalCompleted } from "@/src/features/todo/domain/streak";
@@ -10,7 +12,7 @@ import { GameModeType } from "@/src/features/state/useAppState";
 import { toDateKey } from "@/src/shared/utils/date";
 import { pixelColors as C } from "@/src/shared/utils/Color";
 import Frame from "@/src/shared/components/PixelFrame";
-import { AppHeader, Stat, SurfaceStrip, TabBar } from "@/src/shared/components/PixelLayout";
+import { Stat } from "@/src/shared/components/PixelLayout";
 import WeekStrip from "@/src/features/todo/components/WeekStrip";
 
 const MODES = [
@@ -18,7 +20,7 @@ const MODES = [
 	{ mode: GameModeType.Chaos, label: "카오스" },
 ];
 
-export default function RecordScreen({ onNavigate }) {
+export default function RecordScreen({ onClose, onOpenHighScores }) {
 	const { currentStreak, bestStreak, isTodayAchieved, themeLevel, last7Days } = useGameLink();
 	const completionLog = useAtomValue(completionLogAtom);
 	const [bestScores, setBestScores] = useState({});
@@ -43,12 +45,17 @@ export default function RecordScreen({ onNavigate }) {
 
 	return (
 		<View style={s.screen}>
-			<AppHeader badgeLabel="지층" badgeValue={`${themeLevel}단계`} />
-			<SurfaceStrip />
+			<View style={s.topBar}>
+				<Text style={s.topTitle}>기록</Text>
+				<Text style={s.topSub}>지층 {themeLevel}단계</Text>
+				<Pressable style={s.topButton} onPress={onClose} accessibilityRole="button" accessibilityLabel="기록 닫기">
+					<Text style={s.topButtonText}>닫기</Text>
+				</Pressable>
+			</View>
 
 			<ScrollView contentContainerStyle={s.content}>
 				<Frame>
-					<Text style={s.title}>기록</Text>
+					<Text style={s.title}>연속 달성</Text>
 					<View style={s.statsRow}>
 						<Stat label="연속 달성" value={String(currentStreak)} unit="일" valueColor={C.orange} />
 						<View style={s.statDivider} />
@@ -78,16 +85,53 @@ export default function RecordScreen({ onNavigate }) {
 							</React.Fragment>
 						))}
 					</View>
+					<Pressable
+						style={s.highScoresButton}
+						onPress={onOpenHighScores}
+						accessibilityRole="button"
+						accessibilityLabel="최고 기록 전체 보기"
+					>
+						<Text style={s.highScoresText}>최고 기록 (상위 10개) 보기</Text>
+					</Pressable>
 				</Frame>
 			</ScrollView>
-
-			<TabBar active="record" onNavigate={onNavigate} />
 		</View>
 	);
 }
 
 const s = StyleSheet.create({
 	screen: { flex: 1, width: "100%", maxWidth: 480, alignSelf: "center", backgroundColor: C.bg },
+	topBar: {
+		height: 64,
+		paddingHorizontal: 16,
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 10,
+		backgroundColor: C.headerBg,
+		borderBottomWidth: 3,
+		borderColor: C.woodDark,
+	},
+	topTitle: { fontSize: 24, fontWeight: "900", color: C.text },
+	topSub: { flex: 1, fontSize: 13, fontWeight: "700", color: C.gold },
+	topButton: {
+		height: 40,
+		paddingHorizontal: 14,
+		backgroundColor: C.woodMid,
+		borderWidth: 3,
+		borderColor: C.woodDark,
+		justifyContent: "center",
+	},
+	topButtonText: { fontSize: 15, fontWeight: "900", color: C.text },
+	highScoresButton: {
+		marginTop: 14,
+		height: 44,
+		backgroundColor: C.gold,
+		borderWidth: 3,
+		borderColor: C.woodDark,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	highScoresText: { fontSize: 15, fontWeight: "900", color: C.textDark },
 	content: { padding: 16, gap: 18, paddingBottom: 24 },
 	title: { fontSize: 22, fontWeight: "900", color: C.text, marginBottom: 12 },
 	cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
