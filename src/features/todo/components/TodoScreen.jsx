@@ -23,6 +23,7 @@ import {
   dueInfo,
   isSchedulableDate,
   lastSchedulableDate,
+  completionTimeFor,
 } from "../domain/todo";
 import { DEFAULT_CATEGORY, categoryRatios, nextCategory } from "../domain/category";
 import { classifyTodo } from "../../infrastructure/todoApi";
@@ -91,7 +92,8 @@ export default function TodoScreen({ onNavigate }) {
   }, [completionLog, loaded]);
 
   // 보고 있는 날짜
-  // - 오늘: 전부 가능 / 미래(최대 30일 뒤): 체크만 불가 / 지난 날짜: 보기 전용 (연속일 조작 방지)
+  // - 오늘: 전부 가능 / 미래(최대 30일 뒤): 체크만 불가
+  // - 어제: 체크·해제만 (완료 시각은 어제 23:59:59) / 그 이전: 보기 전용 (연속일 조작 방지)
   const todayKey = toDateKey(Date.now());
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const viewMode = dateViewMode(selectedDate, todayKey);
@@ -113,9 +115,10 @@ export default function TodoScreen({ onNavigate }) {
     if (!loaded || !perms.canCheck) return;
     const target = todos.find((t) => t.id === id);
     if (!target) return;
-    const now = Date.now();
-    setTodos(toggleTodo(todos, id, now));
-    setCompletionLog(updateCompletionLog(completionLog, target, now));
+    // 어제 화면에서 체크하면 어제 23:59:59로 기록 (연속 달성에는 반영)
+    const completedAt = completionTimeFor(selectedDate, todayKey, Date.now());
+    setTodos(toggleTodo(todos, id, completedAt));
+    setCompletionLog(updateCompletionLog(completionLog, target, completedAt));
   };
 
   const handleRemove = (id) => {
@@ -331,16 +334,19 @@ export default function TodoScreen({ onNavigate }) {
 const TITLES = {
   today: "오늘의 할 일",
   future: "예정된 할 일",
+  yesterday: "어제 할 일",
   past: "지난 할 일",
 };
 
 const EMPTY_TEXTS = {
   today: "아직 할 일이 없어요.\n아래에 추가해서 오늘의 블럭을 모아 보세요!",
   future: "이 날 예정된 할 일이 없어요.\n미리 추가해 둘 수 있어요.",
+  yesterday: "어제는 할 일이 없었어요.",
   past: "이 날은 할 일이 없었어요.",
 };
 
 const READ_ONLY_NOTES = {
+  yesterday: "어제 할 일은 체크만 할 수 있어요 (연속 달성 O · 골드 X)",
   past: "지난 날짜는 보기만 할 수 있어요",
 };
 

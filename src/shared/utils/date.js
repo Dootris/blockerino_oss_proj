@@ -33,6 +33,12 @@ export function addDays(key, n) {
   return utcToKey(keyToUtc(key) + n * DAY_MS);
 }
 
+// 날짜 키 → 그 날 로컬 23:59:59.000의 ms (어제 투두를 체크할 때 완료 시각으로 씀)
+export function endOfDayMs(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d, 23, 59, 59, 0).getTime();
+}
+
 // 날짜 키의 요일 (0=일 ~ 6=토)
 export function weekdayOf(key) {
   return new Date(keyToUtc(key)).getUTCDay();

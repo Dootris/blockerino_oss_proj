@@ -8,7 +8,7 @@
 // - completionLog: { "YYYY-MM-DD": 그 날 완료한 개수 } (투두 목록과 따로 저장, 삭제해도 유지)
 // - 원본 배열/객체는 수정하지 않고 항상 새 값을 반환한다
 // - 현재 시각(now, ms)이나 오늘 날짜(todayKey)는 인자로 받는다
-import { addDays, diffDays, toDateKey } from "../../../shared/utils/date";
+import { addDays, diffDays, endOfDayMs, toDateKey } from "../../../shared/utils/date";
 import { DEFAULT_CATEGORY, normalizeCategory } from "./category";
 
 // 예정일은 오늘부터 최대 30일 뒤까지
@@ -75,21 +75,24 @@ export function moveTodoDate(todos, id, dateKey, todayKey) {
   return todos.map((t) => (t.id === id && !t.done ? { ...t, date: dateKey } : t));
 }
 
-// 보고 있는 날짜의 종류: "today" | "future" | "past"
+// 보고 있는 날짜의 종류: "today" | "future" | "yesterday" | "past"
 export function dateViewMode(dateKey, todayKey) {
   const d = diffDays(todayKey, dateKey);
   if (d === 0) return "today";
   if (d > 0) return "future";
+  if (d === -1) return "yesterday";
   return "past";
 }
 
 // 날짜 종류별로 할 수 있는 일
 // - 오늘: 전부
 // - 미래: 체크만 불가 (추가·삭제·날짜 변경·카테고리)
-// - 과거: 보기 전용
+// - 어제: 체크·해제만 (자정을 넘겨 못 한 체크 구제)
+// - 그 이전: 보기 전용
 const PERMISSIONS = {
   today: { canCheck: true, canAdd: true, canRemove: true, canMove: true, canEditCategory: true },
   future: { canCheck: false, canAdd: true, canRemove: true, canMove: true, canEditCategory: true },
+  yesterday: { canCheck: true, canAdd: false, canRemove: false, canMove: false, canEditCategory: false },
   past: { canCheck: false, canAdd: false, canRemove: false, canMove: false, canEditCategory: false },
 };
 
@@ -107,6 +110,13 @@ export function dueInfo(todo, todayKey) {
   if (d === 0) return { kind: "today", days: 0, label: "오늘" };
   if (d > 0) return { kind: "future", days: d, label: `D-${d}` };
   return { kind: "overdue", days: -d, label: `${-d}일 밀림` };
+}
+
+// 보고 있는 날짜 화면에서 체크할 때 기록할 완료 시각
+// - 어제 화면: 어제 23:59:59(로컬) → completionLog도 어제 날짜에 +1
+// - 그 외(오늘): 지금 시각(now)
+export function completionTimeFor(dateKey, todayKey, now) {
+  return dateViewMode(dateKey, todayKey) === "yesterday" ? endOfDayMs(dateKey) : now;
 }
 
 // 예전 저장 데이터 마이그레이션
