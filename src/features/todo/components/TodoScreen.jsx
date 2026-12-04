@@ -9,7 +9,8 @@ import Animated, { FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withSe
 import * as Haptics from "expo-haptics";
 import { useAtom } from "jotai";
 import { RewardStatus, applyCompletionReward, rewardMessage } from "../../shop/domain/wallet";
-import { earnLogAtom, useWallet } from "../../../state/useWallet";
+import { earnLogAtom, inventoryAtom, useEquippedSkin, useWallet } from "../../../state/useWallet";
+import { applyShield, canUseShield } from "../../shop/domain/items";
 import {
   addTodo,
   toggleTodo,
@@ -31,7 +32,7 @@ import { DEFAULT_CATEGORY, categoryRatios, nextCategory } from "../domain/catego
 import { classifyTodo } from "../../infrastructure/todoApi";
 import { loadTodos, saveTodos, saveCompletionLog } from "../../../infrastructure/todoStorage";
 import { getBestScore } from "../../../infrastructure/Storage";
-import { completionLogAtom, useGameLink } from "../../../state/useGameLink";
+import { completionLogAtom, protectedDaysAtom, useGameLink } from "../../../state/useGameLink";
 import { GameModeType } from "../../state/useAppState";
 import { addDays, formatDateLabel, toDateKey } from "../../../shared/utils/date";
 import { categoryColors, pixelColors as C } from "../../../shared/utils/Color";
@@ -59,6 +60,10 @@ export default function TodoScreen({ onNavigate }) {
   // 골드 적립 기록 (상점과 공유, 쓰면 바로 저장됨)과 잔액
   const [earnLog, setEarnLog] = useAtom(earnLogAtom);
   const { balance } = useWallet();
+  // 연속 달성 보호권 (상점에서 구매) / 보호권으로 지킨 날 / 장착한 지표면 스킨
+  const [inventory, setInventory] = useAtom(inventoryAtom);
+  const [protectedDays, setProtectedDays] = useAtom(protectedDaysAtom);
+  const skin = useEquippedSkin();
   // 불러오기가 끝나기 전에는 저장·체크하지 않기 위한 표시
   const [todosLoaded, setTodosLoaded] = useState(false);
   const loaded = todosLoaded && completionLog !== null && earnLog !== null;
@@ -179,6 +184,18 @@ export default function TodoScreen({ onNavigate }) {
     });
   };
 
+  // 어제 미달성이고 보호권이 있으면 "보호권 사용" 버튼
+  const shieldAvailable =
+    loaded && inventory !== null && protectedDays !== null && canUseShield(completionLog, protectedDays, inventory, todayKey);
+  const handleUseShield = () => {
+    if (!shieldAvailable) return;
+    const result = applyShield({ inventory, protectedDays, completionLog }, todayKey);
+    if (!result.used) return;
+    setInventory(result.inventory);
+    setProtectedDays(result.protectedDays);
+    showToast("보호권 사용! 어제를 달성으로 인정했어요", true);
+  };
+
   const ratios = categoryRatios(visibleTodos);
 
   const bestScoreText = bestScore == null ? "-" : String(bestScore);
@@ -186,9 +203,22 @@ export default function TodoScreen({ onNavigate }) {
   return (
     <View style={s.screen}>
       <AppHeader badgeLabel="보유 골드" badgeValue={balance == null ? "-" : `${balance}G`} />
-      <SurfaceStrip />
+      <SurfaceStrip skin={skin} />
 
       <ScrollView contentContainerStyle={s.content}>
+        {shieldAvailable && (
+          <Frame>
+            <View style={s.shieldRow}>
+              <Image source={TILE.grass} style={s.shieldIcon} />
+              <Text style={s.shieldText}>
+                어제를 놓쳤어요.{"\n"}보호권({inventory.shields}개)으로 연속 달성을 지킬까요?
+              </Text>
+              <Pressable style={s.shieldButton} onPress={handleUseShield} accessibilityRole="button">
+                <Text style={s.shieldButtonText}>보호권 사용</Text>
+              </Pressable>
+            </View>
+          </Frame>
+        )}
         {/* 오늘의 할 일 */}
         <Frame>
           <View style={s.titleRow}>
@@ -525,6 +555,18 @@ const s = StyleSheet.create({
   readOnlyNote: { marginTop: 12, fontSize: 13, color: C.sub, textAlign: "center" },
 
   list: { gap: 8 },
+  shieldRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  shieldIcon: { width: 28, height: 28 },
+  shieldText: { flex: 1, fontSize: 13, color: C.text, lineHeight: 19 },
+  shieldButton: {
+    height: 40,
+    paddingHorizontal: 12,
+    backgroundColor: C.green,
+    borderWidth: 3,
+    borderColor: C.greenDark,
+    justifyContent: "center",
+  },
+  shieldButtonText: { fontSize: 14, fontWeight: "900", color: C.white },
   toast: {
     position: "absolute",
     top: 100,

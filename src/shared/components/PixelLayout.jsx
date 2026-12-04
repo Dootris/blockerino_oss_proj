@@ -26,12 +26,13 @@ export function AppHeader({ badgeLabel, badgeValue }) {
 	);
 }
 
-// 지표면 느낌의 잔디 블럭 띠
-export function SurfaceStrip() {
+// 지표면 느낌의 블럭 띠. skin: "grass"(기본) | "stone" | "gold" (상점 스킨)
+export function SurfaceStrip({ skin = "grass" }) {
+	const tile = TILE[skin] ?? TILE.grass;
 	return (
 		<View style={s.surface}>
 			{Array.from({ length: 24 }).map((_, i) => (
-				<Image key={i} source={TILE.grass} style={s.surfaceTile} />
+				<Image key={i} source={tile} style={s.surfaceTile} />
 			))}
 		</View>
 	);
