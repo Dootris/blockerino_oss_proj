@@ -1,25 +1,44 @@
 // src/features/todo/domain/todo.js
 // 화면/저장소 없이 동작하는 투두 순수 함수들
-// - todo: { id: string, text: string, category: string, done: boolean, completedAt: number | null }
+// - todo: { id: string, text: string, category: string, date: "YYYY-MM-DD",
+//           done: boolean, completedAt: number | null }
 //   category: domain/category.js의 CATEGORIES 중 하나 (기본 "미분류")
+//   date: 예정일. 이 날짜 화면에 보이고, 지나도 미완료면 오늘 화면에 "밀림"으로 같이 보인다
 //   completedAt: 완료 시각(ms). 체크 해제하면 null
 // - completionLog: { "YYYY-MM-DD": 그 날 완료한 개수 } (투두 목록과 따로 저장, 삭제해도 유지)
 // - 원본 배열/객체는 수정하지 않고 항상 새 값을 반환한다
-// - 현재 시각은 인자(now, ms)로 받는다
-import { toDateKey } from "../../../shared/utils/date";
+// - 현재 시각(now, ms)이나 오늘 날짜(todayKey)는 인자로 받는다
+import { addDays, diffDays, toDateKey } from "../../../shared/utils/date";
 import { DEFAULT_CATEGORY, normalizeCategory } from "./category";
 
+// 예정일은 오늘부터 최대 30일 뒤까지
+export const MAX_FUTURE_DAYS = 30;
+
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// 할 일을 만든 시각(ms). id가 생성 시각(Date.now())이라 거기서 읽고, 아니면 null
+// ("1"처럼 시각으로 보기 어려운 작은 숫자는 null: 2001년 이후 ms 값만 인정)
+const MIN_TIMESTAMP_MS = 1e12;
+export function createdAtOf(todo) {
+  const n = Number(todo.id);
+  return Number.isFinite(n) && n >= MIN_TIMESTAMP_MS ? n : null;
+}
+
 // 새 할 일을 끝에 추가. text가 공백뿐이면 원본 그대로 반환
-export function addTodo(todos, text, id) {
+// date(예정일)를 안 주면 id(생성 시각)의 날짜
+export function addTodo(todos, text, id, date) {
   const trimmed = text.trim();
   if (!trimmed) return todos;
-  return [...todos, { id, text: trimmed, category: DEFAULT_CATEGORY, done: false, completedAt: null }];
+  const created = createdAtOf({ id });
+  const due = date ?? (created != null ? toDateKey(created) : null);
+  return [...todos, { id, text: trimmed, category: DEFAULT_CATEGORY, date: due, done: false, completedAt: null }];
 }
 
 // id가 같은 할 일의 done을 뒤집고 completedAt을 기록/해제
-export function toggleTodo(todos, id, now) {
+// completedAt: 완료로 바뀔 때 기록할 시각(ms)
+export function toggleTodo(todos, id, completedAt) {
   return todos.map((t) =>
-    t.id === id ? { ...t, done: !t.done, completedAt: t.done ? null : now } : t
+    t.id === id ? { ...t, done: !t.done, completedAt: t.done ? null : completedAt } : t
   );
 }
 
@@ -39,26 +58,87 @@ export function setTodoCategory(todos, id, category) {
   return todos.map((t) => (t.id === id ? { ...t, category: next } : t));
 }
 
+// 예정일로 고를 수 있는 날짜인지: 오늘 ~ 오늘+30일
+export function isSchedulableDate(dateKey, todayKey) {
+  const d = diffDays(todayKey, dateKey);
+  return d >= 0 && d <= MAX_FUTURE_DAYS;
+}
+
+// 예정일로 고를 수 있는 마지막 날짜
+export function lastSchedulableDate(todayKey) {
+  return addDays(todayKey, MAX_FUTURE_DAYS);
+}
+
+// 할 일의 예정일을 옮김. 완료된 할 일이거나 고를 수 없는 날짜면 원본 그대로
+export function moveTodoDate(todos, id, dateKey, todayKey) {
+  if (!isSchedulableDate(dateKey, todayKey)) return todos;
+  return todos.map((t) => (t.id === id && !t.done ? { ...t, date: dateKey } : t));
+}
+
+// 보고 있는 날짜의 종류: "today" | "future" | "past"
+export function dateViewMode(dateKey, todayKey) {
+  const d = diffDays(todayKey, dateKey);
+  if (d === 0) return "today";
+  if (d > 0) return "future";
+  return "past";
+}
+
+// 날짜 종류별로 할 수 있는 일
+// - 오늘: 전부
+// - 미래: 체크만 불가 (추가·삭제·날짜 변경·카테고리)
+// - 과거: 보기 전용
+const PERMISSIONS = {
+  today: { canCheck: true, canAdd: true, canRemove: true, canMove: true, canEditCategory: true },
+  future: { canCheck: false, canAdd: true, canRemove: true, canMove: true, canEditCategory: true },
+  past: { canCheck: false, canAdd: false, canRemove: false, canMove: false, canEditCategory: false },
+};
+
+export function viewPermissions(mode) {
+  return PERMISSIONS[mode] ?? PERMISSIONS.past;
+}
+
+// 미완료 할 일의 예정일 상태 (완료됐거나 예정일이 없으면 null)
+// - { kind: "today", days: 0, label: "오늘" }
+// - { kind: "future", days: n, label: "D-n" }
+// - { kind: "overdue", days: n, label: "n일 밀림" }
+export function dueInfo(todo, todayKey) {
+  if (todo.done || !todo.date) return null;
+  const d = diffDays(todayKey, todo.date);
+  if (d === 0) return { kind: "today", days: 0, label: "오늘" };
+  if (d > 0) return { kind: "future", days: d, label: `D-${d}` };
+  return { kind: "overdue", days: -d, label: `${-d}일 밀림` };
+}
+
 // 예전 저장 데이터 마이그레이션
 // - completedAt이 없으면 null
 // - meta 필드는 category로 교체: 기존 데이터는 미분류
-export function normalizeTodos(todos) {
+// - date(예정일)가 없으면 만든 날짜(id), 그것도 없으면 완료한 날짜, 그것도 없으면 fallbackDate
+export function normalizeTodos(todos, fallbackDate = null) {
   return todos.map((t) => {
     const { meta, ...rest } = t;
+    const completedAt = t.completedAt === undefined ? null : t.completedAt;
+    let date = typeof t.date === "string" && DATE_KEY_RE.test(t.date) ? t.date : null;
+    if (date == null) {
+      const created = createdAtOf(t);
+      if (created != null) date = toDateKey(created);
+      else if (completedAt != null) date = toDateKey(completedAt);
+      else date = fallbackDate;
+    }
     return {
       ...rest,
       category: normalizeCategory(t.category),
-      completedAt: t.completedAt === undefined ? null : t.completedAt,
+      date,
+      completedAt,
     };
   });
 }
 
 // 토글 직전의 todo를 받아 completionLog를 갱신
-// - 미완료 → 완료: 오늘(now) 날짜 +1
+// - 미완료 → 완료: completedAt(이번에 기록할 완료 시각)의 날짜 +1
 // - 완료 → 해제: 완료했던 날짜 -1 (체크/해제를 반복해도 순 증가 0)
-export function updateCompletionLog(log, todoBeforeToggle, now) {
+export function updateCompletionLog(log, todoBeforeToggle, completedAt) {
   if (!todoBeforeToggle.done) {
-    const key = toDateKey(now);
+    const key = toDateKey(completedAt);
     return { ...log, [key]: (log[key] || 0) + 1 };
   }
   if (todoBeforeToggle.completedAt == null) return log;
@@ -70,25 +150,21 @@ export function updateCompletionLog(log, todoBeforeToggle, now) {
   return next;
 }
 
-// 할 일을 만든 시각(ms). id가 생성 시각(Date.now())이라 거기서 읽고, 아니면 null
-export function createdAtOf(todo) {
-  const n = Number(todo.id);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
-
-// dateKey 날짜에 보이는 할 일과 그 날 기준 완료 상태
-// - 그 날까지 만들어졌고, 아직 미완료이거나 그 날 이후에 완료한 할 일만 보임
-// - 그 날보다 뒤에 완료한 할 일은 그 날 기준으로는 미완료로 보임
-export function todosForDate(todos, dateKey) {
-  return todos
-    .filter((t) => {
-      const created = createdAtOf(t);
-      if (created != null && toDateKey(created) > dateKey) return false;
-      if (t.done && t.completedAt != null && toDateKey(t.completedAt) < dateKey) return false;
-      return true;
-    })
-    .map((t) => {
-      if (!t.done || t.completedAt == null) return t;
-      return toDateKey(t.completedAt) === dateKey ? t : { ...t, done: false };
-    });
+// dateKey 날짜 화면에 보이는 할 일
+// - 완료한 할 일: 완료한 날짜 화면에만
+// - 미완료 할 일: 예정일 화면에. 예정일이 지났으면 오늘 화면에도 overdue: true로 같이
+export function todosForDate(todos, dateKey, todayKey) {
+  const result = [];
+  for (const t of todos) {
+    if (t.done) {
+      if (t.completedAt != null && toDateKey(t.completedAt) === dateKey) result.push(t);
+      continue;
+    }
+    if (t.date === dateKey) {
+      result.push(t);
+    } else if (dateKey === todayKey && t.date != null && t.date < todayKey) {
+      result.push({ ...t, overdue: true });
+    }
+  }
+  return result;
 }

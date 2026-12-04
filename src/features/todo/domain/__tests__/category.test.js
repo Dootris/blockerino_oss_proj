@@ -44,7 +44,7 @@ describe("category domain", () => {
   test("기존 저장 데이터 마이그레이션: meta → 미분류", () => {
     const old = [{ id: "1", text: "a", meta: "새 할 일", done: false }];
     expect(normalizeTodos(old)).toEqual([
-      { id: "1", text: "a", category: "미분류", done: false, completedAt: null },
+      { id: "1", text: "a", category: "미분류", date: null, done: false, completedAt: null },
     ]);
   });
 });

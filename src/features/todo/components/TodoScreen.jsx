@@ -16,8 +16,13 @@ import {
   normalizeTodos,
   updateCompletionLog,
   todosForDate,
-  createdAtOf,
   setTodoCategory,
+  moveTodoDate,
+  dateViewMode,
+  viewPermissions,
+  dueInfo,
+  isSchedulableDate,
+  lastSchedulableDate,
 } from "../domain/todo";
 import { DEFAULT_CATEGORY, categoryRatios, nextCategory } from "../domain/category";
 import { classifyTodo } from "../../infrastructure/todoApi";
@@ -59,7 +64,7 @@ export default function TodoScreen({ onNavigate }) {
       .then((stored) => {
         if (cancelled) return;
         // 불러오는 동안 추가한 항목이 있으면 뒤에 이어 붙임
-        setTodos((prev) => [...normalizeTodos(stored), ...prev]);
+        setTodos((prev) => [...normalizeTodos(stored, toDateKey(Date.now())), ...prev]);
         setTodosLoaded(true);
       })
       .catch((e) => console.warn("투두 불러오기 실패", e));
@@ -85,22 +90,27 @@ export default function TodoScreen({ onNavigate }) {
     saveCompletionLog(completionLog).catch((e) => console.warn("완료 기록 저장 실패", e));
   }, [completionLog, loaded]);
 
-  // 보고 있는 날짜. 오늘만 수정 가능하고 지난 날짜는 보기 전용 (연속일 조작 방지)
+  // 보고 있는 날짜
+  // - 오늘: 전부 가능 / 미래(최대 30일 뒤): 체크만 불가 / 지난 날짜: 보기 전용 (연속일 조작 방지)
   const todayKey = toDateKey(Date.now());
   const [selectedDate, setSelectedDate] = useState(todayKey);
-  const isToday = selectedDate === todayKey;
-  const canGoNext = selectedDate < todayKey;
+  const viewMode = dateViewMode(selectedDate, todayKey);
+  const perms = viewPermissions(viewMode);
+  const isToday = viewMode === "today";
+  const lastDate = lastSchedulableDate(todayKey);
+  const canGoNext = selectedDate < lastDate;
   const goPrevDate = () => setSelectedDate((d) => addDays(d, -1));
   const goNextDate = () => {
     if (canGoNext) setSelectedDate((d) => addDays(d, 1));
   };
+  const goToday = () => setSelectedDate(todayKey);
 
-  const visibleTodos = todosForDate(todos, selectedDate);
+  const visibleTodos = todosForDate(todos, selectedDate, todayKey);
   const doneCount = countDone(visibleTodos);
 
   // 체크/해제: 투두의 completedAt과 날짜별 완료 기록을 같이 갱신
   const handleToggle = (id) => {
-    if (!loaded || !isToday) return;
+    if (!loaded || !perms.canCheck) return;
     const target = todos.find((t) => t.id === id);
     if (!target) return;
     const now = Date.now();
@@ -109,17 +119,23 @@ export default function TodoScreen({ onNavigate }) {
   };
 
   const handleRemove = (id) => {
-    if (!isToday) return;
+    if (!perms.canRemove) return;
     setTodos((prev) => removeTodo(prev, id));
+  };
+
+  // 예정일 변경 (오늘 ~ 30일 뒤, 완료된 투두는 domain에서 무시)
+  const handleMove = (id, dateKey) => {
+    if (!perms.canMove) return;
+    setTodos((prev) => moveTodoDate(prev, id, dateKey, todayKey));
   };
 
   // 추가: 일단 미분류로 넣고, AI(또는 키워드) 분류 결과가 오면 카테고리를 채운다
   // 그 사이 사용자가 직접 카테고리를 바꿨으면 덮어쓰지 않는다
   const handleAdd = () => {
     const text = draft.trim();
-    if (!isToday || !text) return;
+    if (!perms.canAdd || !text || !isSchedulableDate(selectedDate, todayKey)) return;
     const id = String(Date.now());
-    setTodos((prev) => addTodo(prev, text, id));
+    setTodos((prev) => addTodo(prev, text, id, selectedDate));
     setDraft("");
     classifyTodo(text).then((category) => {
       if (category === DEFAULT_CATEGORY) return;
@@ -129,9 +145,9 @@ export default function TodoScreen({ onNavigate }) {
     });
   };
 
-  // 카테고리 태그를 누르면 다음 카테고리로 순환 (오늘만)
+  // 카테고리 태그를 누르면 다음 카테고리로 순환 (오늘·미래 화면)
   const handleCycleCategory = (id) => {
-    if (!isToday) return;
+    if (!perms.canEditCategory) return;
     setTodos((prev) => {
       const target = prev.find((t) => t.id === id);
       return target ? setTodoCategory(prev, id, nextCategory(target.category)) : prev;
@@ -151,12 +167,14 @@ export default function TodoScreen({ onNavigate }) {
         {/* 오늘의 할 일 */}
         <Frame>
           <View style={s.titleRow}>
-            <Text style={s.title}>{isToday ? "오늘의 할 일" : "지난 할 일"}</Text>
+            <Text style={s.title}>{TITLES[viewMode]}</Text>
             <View style={s.dateBox}>
               <Pressable style={s.dateArrow} onPress={goPrevDate} accessibilityLabel="이전 날짜">
                 <Text style={s.dateArrowText}>‹</Text>
               </Pressable>
-              <Text style={s.dateText}>{formatDateLabel(selectedDate)}</Text>
+              <Pressable onPress={goToday} disabled={isToday} accessibilityLabel="오늘로 이동">
+                <Text style={s.dateText}>{formatDateLabel(selectedDate)}</Text>
+              </Pressable>
               <Pressable
                 style={s.dateArrow}
                 onPress={goNextDate}
@@ -173,24 +191,25 @@ export default function TodoScreen({ onNavigate }) {
             {visibleTodos.length === 0 && (
               <View style={s.empty}>
                 <Image source={TILE.stone} style={s.emptyIcon} />
-                <Text style={s.emptyText}>
-                  {isToday ? "아직 할 일이 없어요.\n아래에 추가해서 오늘의 블럭을 모아 보세요!" : "이 날은 할 일이 없었어요."}
-                </Text>
+                <Text style={s.emptyText}>{EMPTY_TEXTS[viewMode]}</Text>
               </View>
             )}
             {visibleTodos.map((todo) => (
               <TodoRow
                 key={todo.id}
                 todo={todo}
-                readOnly={!isToday}
+                perms={perms}
+                todayKey={todayKey}
+                lastDate={lastDate}
                 onToggle={() => handleToggle(todo.id)}
                 onRemove={() => handleRemove(todo.id)}
+                onMove={(dateKey) => handleMove(todo.id, dateKey)}
                 onCycleCategory={() => handleCycleCategory(todo.id)}
               />
             ))}
           </View>
 
-          {isToday ? (
+          {perms.canAdd ? (
             <View style={s.inputRow}>
               <Text style={s.plus}>+</Text>
               <TextInput
@@ -198,7 +217,7 @@ export default function TodoScreen({ onNavigate }) {
                 value={draft}
                 onChangeText={setDraft}
                 onSubmitEditing={handleAdd}
-                placeholder="할 일을 추가하세요..."
+                placeholder={isToday ? "할 일을 추가하세요..." : `${formatDateLabel(selectedDate)}에 추가...`}
                 placeholderTextColor={C.sub}
                 returnKeyType="done"
               />
@@ -207,8 +226,9 @@ export default function TodoScreen({ onNavigate }) {
               </Pressable>
             </View>
           ) : (
-            <Text style={s.readOnlyNote}>지난 날짜는 보기만 할 수 있어요</Text>
+            <Text style={s.readOnlyNote}>{READ_ONLY_NOTES[viewMode]}</Text>
           )}
+          {viewMode === "future" && <Text style={s.readOnlyNote}>미래 날짜는 그 날이 되면 체크할 수 있어요</Text>}
         </Frame>
 
         {/* 누적 기록 */}
@@ -308,15 +328,36 @@ export default function TodoScreen({ onNavigate }) {
   );
 }
 
+const TITLES = {
+  today: "오늘의 할 일",
+  future: "예정된 할 일",
+  past: "지난 할 일",
+};
+
+const EMPTY_TEXTS = {
+  today: "아직 할 일이 없어요.\n아래에 추가해서 오늘의 블럭을 모아 보세요!",
+  future: "이 날 예정된 할 일이 없어요.\n미리 추가해 둘 수 있어요.",
+  past: "이 날은 할 일이 없었어요.",
+};
+
+const READ_ONLY_NOTES = {
+  past: "지난 날짜는 보기만 할 수 있어요",
+};
+
 /* ---------- 작은 컴포넌트들 ---------- */
 
-function createdText(todo) {
-  const created = createdAtOf(todo);
-  return created == null ? null : `${formatDateLabel(toDateKey(created))} 추가`;
-}
+const DUE_COLORS = { today: C.green, future: C.sub, overdue: C.orange };
 
-function TodoRow({ todo, readOnly, onToggle, onRemove, onCycleCategory }) {
-  const metaText = createdText(todo);
+function TodoRow({ todo, perms, todayKey, lastDate, onToggle, onRemove, onMove, onCycleCategory }) {
+  const due = dueInfo(todo, todayKey);
+  const canMove = perms.canMove && !todo.done;
+  // 날짜 변경 중이면 고르고 있는 날짜, 아니면 null
+  const [pickDate, setPickDate] = useState(null);
+  const openPicker = () => setPickDate(todo.date && todo.date > todayKey ? todo.date : todayKey);
+  const confirmMove = () => {
+    onMove(pickDate);
+    setPickDate(null);
+  };
   const scale = useSharedValue(1);
   const checkStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
@@ -332,14 +373,15 @@ function TodoRow({ todo, readOnly, onToggle, onRemove, onCycleCategory }) {
   };
 
   return (
+    <View style={s.rowWrap}>
     <View style={s.row}>
       <Animated.View style={checkStyle}>
         <Pressable
           onPress={handlePress}
-          disabled={readOnly}
-          style={[s.check, todo.done && s.checkDone]}
+          disabled={!perms.canCheck}
+          style={[s.check, todo.done && s.checkDone, !perms.canCheck && !todo.done && s.checkLocked]}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: todo.done, disabled: readOnly }}
+          accessibilityState={{ checked: todo.done, disabled: !perms.canCheck }}
           accessibilityLabel={todo.text}
           hitSlop={8}
         >
@@ -353,19 +395,30 @@ function TodoRow({ todo, readOnly, onToggle, onRemove, onCycleCategory }) {
         <View style={s.metaRow}>
           <Pressable
             onPress={onCycleCategory}
-            disabled={readOnly}
+            disabled={!perms.canEditCategory}
             style={[s.tag, { borderColor: categoryColors[todo.category] }]}
             accessibilityRole="button"
-            accessibilityLabel={`카테고리 ${todo.category}${readOnly ? "" : ", 눌러서 변경"}`}
+            accessibilityLabel={`카테고리 ${todo.category}${perms.canEditCategory ? ", 눌러서 변경" : ""}`}
             hitSlop={6}
           >
             <Text style={[s.tagText, { color: categoryColors[todo.category] }]}>{todo.category}</Text>
           </Pressable>
-          {metaText && <Text style={s.rowMeta}>{metaText}</Text>}
+          {due && <Text style={[s.rowMeta, { color: DUE_COLORS[due.kind] }]}>{due.label}</Text>}
         </View>
       </View>
       {todo.done && <Image source={TILE.gold} style={s.rowReward} />}
-      {!readOnly && (
+      {canMove && (
+        <Pressable
+          onPress={() => (pickDate ? setPickDate(null) : openPicker())}
+          style={[s.smallButton, pickDate && s.smallButtonOn]}
+          accessibilityRole="button"
+          accessibilityLabel={`${todo.text} 날짜 변경`}
+          hitSlop={6}
+        >
+          <Text style={s.smallButtonText}>날짜</Text>
+        </Pressable>
+      )}
+      {perms.canRemove && (
         <Pressable
           onPress={onRemove}
           style={s.removeButton}
@@ -376,6 +429,39 @@ function TodoRow({ todo, readOnly, onToggle, onRemove, onCycleCategory }) {
           <Text style={s.removeButtonText}>✕</Text>
         </Pressable>
       )}
+    </View>
+    {pickDate && (
+      <View style={s.pickRow}>
+        <Pressable
+          style={s.dateArrow}
+          onPress={() => setPickDate((d) => addDays(d, -1))}
+          disabled={pickDate <= todayKey}
+          accessibilityLabel="하루 앞으로"
+        >
+          <Text style={[s.dateArrowText, pickDate <= todayKey && s.dateArrowDisabled]}>‹</Text>
+        </Pressable>
+        <Text style={s.pickText}>{formatDateLabel(pickDate)}</Text>
+        <Pressable
+          style={s.dateArrow}
+          onPress={() => setPickDate((d) => addDays(d, 1))}
+          disabled={pickDate >= lastDate}
+          accessibilityLabel="하루 뒤로"
+        >
+          <Text style={[s.dateArrowText, pickDate >= lastDate && s.dateArrowDisabled]}>›</Text>
+        </Pressable>
+        <Pressable
+          style={[s.smallButton, s.pickConfirm]}
+          onPress={confirmMove}
+          disabled={pickDate === todo.date}
+          accessibilityRole="button"
+        >
+          <Text style={[s.smallButtonText, s.pickConfirmText]}>이동</Text>
+        </Pressable>
+        <Pressable style={s.smallButton} onPress={() => setPickDate(null)} accessibilityRole="button">
+          <Text style={s.smallButtonText}>취소</Text>
+        </Pressable>
+      </View>
+    )}
     </View>
   );
 }
@@ -398,6 +484,33 @@ const s = StyleSheet.create({
   readOnlyNote: { marginTop: 12, fontSize: 13, color: C.sub, textAlign: "center" },
 
   list: { gap: 8 },
+  rowWrap: { gap: 0 },
+  checkLocked: { opacity: 0.35, borderStyle: "dashed" },
+  smallButton: {
+    height: 30,
+    paddingHorizontal: 8,
+    backgroundColor: C.inset,
+    borderWidth: 3,
+    borderColor: C.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  smallButtonOn: { borderColor: C.gold },
+  smallButtonText: { fontSize: 12, fontWeight: "900", color: C.sub },
+  pickRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    backgroundColor: C.panel,
+    borderWidth: 2,
+    borderTopWidth: 0,
+    borderColor: C.woodMid,
+  },
+  pickText: { flex: 1, fontSize: 13, fontWeight: "700", color: C.text, textAlign: "center" },
+  pickConfirm: { backgroundColor: C.gold, borderColor: C.woodDark },
+  pickConfirmText: { color: C.textDark },
   empty: {
     alignItems: "center",
     gap: 8,
