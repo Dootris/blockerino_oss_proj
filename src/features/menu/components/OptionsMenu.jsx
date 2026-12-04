@@ -1,17 +1,19 @@
 import { pixelColors } from "@/src/shared/utils/Color";
-import { MenuStateType, useAppState } from "@/src/features/state/useAppState";
+import { PageType, usePages, useSetAppState } from "@/src/features/state/useAppState";
 import { StyleSheet, Text, View } from "react-native";
 import SimplePopupView from "../../../shared/components/SimplePopupView";
 import StylizedButton from "../../../shared/components/StylizedButton";
 
 export default function OptionsMenu() {
-	const [ appState, setAppState, _appendAppState, popAppState ] = useAppState();
+	const [ , , popAppState ] = useSetAppState();
+	const { page, gameMode, quitGame } = usePages();
 
 	return <SimplePopupView>
 		<Text style={styles.title}>설정</Text>
 		<StylizedButton onClick={popAppState} text="뒤로" backgroundColor={pixelColors.woodMid}></StylizedButton>
-		{ appState.containsGameMode() &&
-			<StylizedButton onClick={() => { setAppState(MenuStateType.MENU) }} text="게임 그만두기" backgroundColor={pixelColors.orange} textColor={pixelColors.textDark}></StylizedButton>
+		{/* 게임 그만두기: 판을 끝내고 TODO 페이지로 이동 (게임 페이지는 다시 시작 패널) */}
+		{ gameMode && page === PageType.GAME &&
+			<StylizedButton onClick={quitGame} text="게임 그만두기" backgroundColor={pixelColors.orange} textColor={pixelColors.textDark}></StylizedButton>
 		}
 	</SimplePopupView>
 }

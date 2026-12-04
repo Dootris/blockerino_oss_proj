@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import StylizedButton from "@/src/shared/components/StylizedButton";
 import { pixelColors } from "@/src/shared/utils/Color";
-import { GameModeType, useSetAppState } from "@/src/features/state/useAppState";
+import { GameModeType, usePages, useSetAppState } from "@/src/features/state/useAppState";
 
 const MODE_LABEL = {
     [GameModeType.Classic]: "클래식",
@@ -12,7 +12,9 @@ const MODE_LABEL = {
 };
 
 export default function HighScores() {
-    const [ setAppState, _appendAppState, popAppState ] = useSetAppState();
+    const [ , , popAppState ] = useSetAppState();
+    // 기록이 없을 때의 "시작" 버튼: 겹친 화면을 닫고 게임 페이지에서 새 판 시작
+    const { startGame } = usePages();
     const [ highScores, setHighScores ] = useState([]);
     const [ gameMode, setGameMode ] = useState(GameModeType.Classic);
 
@@ -50,10 +52,10 @@ export default function HighScores() {
             <>
                 <Text style={styles.noScoresText}>{`아직 ${MODE_LABEL[gameMode]} 기록이 없어요.\n한 판 해볼까요?`}</Text>
                 <StylizedButton text="클래식 시작" onClick={() => {
-                    setAppState(GameModeType.Classic)
+                    startGame(GameModeType.Classic)
                 }} backgroundColor={pixelColors.gold} textColor={pixelColors.textDark}></StylizedButton>
                 <StylizedButton text="카오스 시작" onClick={() => {
-                    setAppState(GameModeType.Chaos)
+                    startGame(GameModeType.Chaos)
                 }} backgroundColor={pixelColors.inset} borderColor={pixelColors.line}></StylizedButton>
             </>
         }

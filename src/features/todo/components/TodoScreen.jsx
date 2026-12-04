@@ -9,7 +9,7 @@ import Animated, { FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withSe
 import * as Haptics from "expo-haptics";
 import { useAtom } from "jotai";
 import { RewardStatus, applyCompletionReward, rewardMessage } from "../../shop/domain/wallet";
-import { earnLogAtom, inventoryAtom, useEquippedSkin, useWallet } from "../../../state/useWallet";
+import { earnLogAtom, inventoryAtom } from "../../../state/useWallet";
 import { applyShield, canUseShield } from "../../shop/domain/items";
 import {
   addTodo,
@@ -37,7 +37,7 @@ import { GameModeType } from "../../state/useAppState";
 import { addDays, formatDateLabel, toDateKey } from "../../../shared/utils/date";
 import { categoryColors, pixelColors as C } from "../../../shared/utils/Color";
 import Frame from "../../../shared/components/PixelFrame";
-import { AppHeader, SurfaceStrip, Stat, TabBar, TILE } from "../../../shared/components/PixelLayout";
+import { Stat, TILE } from "../../../shared/components/PixelLayout";
 import WeekStrip from "./WeekStrip";
 
 const REWARD_SLOTS = 3;
@@ -49,7 +49,7 @@ async function loadBestScore() {
   return valid.length > 0 ? Math.max(...valid) : null;
 }
 
-export default function TodoScreen({ onNavigate }) {
+export default function TodoScreen() {
   const [todos, setTodos] = useState([]);
   const [draft, setDraft] = useState("");
   const [bestScore, setBestScore] = useState(null);
@@ -57,13 +57,11 @@ export default function TodoScreen({ onNavigate }) {
   // 날짜별 완료 개수 기록 (투두를 지워도 유지). 게임과 공유하는 atom이고, 불러오기 전에는 null
   const [completionLog, setCompletionLog] = useAtom(completionLogAtom);
   const { currentStreak, bestStreak, themeLevel, last7Days } = useGameLink();
-  // 골드 적립 기록 (상점과 공유, 쓰면 바로 저장됨)과 잔액
+  // 골드 적립 기록 (상점과 공유, 쓰면 바로 저장됨). 잔액은 공통 헤더 배지에 표시
   const [earnLog, setEarnLog] = useAtom(earnLogAtom);
-  const { balance } = useWallet();
-  // 연속 달성 보호권 (상점에서 구매) / 보호권으로 지킨 날 / 장착한 지표면 스킨
+  // 연속 달성 보호권 (상점에서 구매) / 보호권으로 지킨 날
   const [inventory, setInventory] = useAtom(inventoryAtom);
   const [protectedDays, setProtectedDays] = useAtom(protectedDaysAtom);
-  const skin = useEquippedSkin();
   // 불러오기가 끝나기 전에는 저장·체크하지 않기 위한 표시
   const [todosLoaded, setTodosLoaded] = useState(false);
   const loaded = todosLoaded && completionLog !== null && earnLog !== null;
@@ -202,8 +200,6 @@ export default function TodoScreen({ onNavigate }) {
 
   return (
     <View style={s.screen}>
-      <AppHeader badgeLabel="보유 골드" badgeValue={balance == null ? "-" : `${balance}G`} />
-      <SurfaceStrip skin={skin} />
 
       <ScrollView contentContainerStyle={s.content}>
         {shieldAvailable && (
@@ -390,8 +386,6 @@ export default function TodoScreen({ onNavigate }) {
           <Text style={[s.toastText, toast.good && s.toastTextGood]}>{toast.text}</Text>
         </Animated.View>
       )}
-
-      <TabBar active="todo" onNavigate={onNavigate} />
     </View>
   );
 }
@@ -569,7 +563,7 @@ const s = StyleSheet.create({
   shieldButtonText: { fontSize: 14, fontWeight: "900", color: C.white },
   toast: {
     position: "absolute",
-    top: 100,
+    top: 12,
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
