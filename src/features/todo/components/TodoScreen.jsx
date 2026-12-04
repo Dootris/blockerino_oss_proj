@@ -3,11 +3,13 @@
 // - 투두 목록은 화면 안 useState, 완료 기록은 게임과 공유하는 completionLogAtom
 // - 로직은 domain/todo.js, domain/streak.js
 // - 처음 열릴 때 todoStorage에서 불러오고, 바뀔 때마다 저장
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView, Image, StyleSheet, Platform } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
+import Animated, { FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { useAtom } from "jotai";
+import { RewardStatus, applyCompletionReward, rewardMessage } from "../../shop/domain/wallet";
+import { earnLogAtom, useWallet } from "../../../state/useWallet";
 import {
   addTodo,
   toggleTodo,
@@ -54,9 +56,23 @@ export default function TodoScreen({ onNavigate }) {
   // 날짜별 완료 개수 기록 (투두를 지워도 유지). 게임과 공유하는 atom이고, 불러오기 전에는 null
   const [completionLog, setCompletionLog] = useAtom(completionLogAtom);
   const { currentStreak, bestStreak, themeLevel, last7Days } = useGameLink();
-  // 불러오기가 끝나기 전에는 저장하지 않기 위한 표시
+  // 골드 적립 기록 (상점과 공유, 쓰면 바로 저장됨)과 잔액
+  const [earnLog, setEarnLog] = useAtom(earnLogAtom);
+  const { balance } = useWallet();
+  // 불러오기가 끝나기 전에는 저장·체크하지 않기 위한 표시
   const [todosLoaded, setTodosLoaded] = useState(false);
-  const loaded = todosLoaded && completionLog !== null;
+  const loaded = todosLoaded && completionLog !== null && earnLog !== null;
+
+  // 체크했을 때 잠깐 뜨는 피드백 ("+10G" 또는 미지급 이유)
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
+  const showToast = (text, good) => {
+    if (!text) return;
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast({ text, good, key: Date.now() });
+    toastTimer.current = setTimeout(() => setToast(null), 1600);
+  };
+  useEffect(() => () => toastTimer.current && clearTimeout(toastTimer.current), []);
 
   // 처음 열릴 때 한 번 불러오기 (완료 기록은 completionLogAtom이 구독될 때 불러옴)
   useEffect(() => {
@@ -117,8 +133,14 @@ export default function TodoScreen({ onNavigate }) {
     if (!target) return;
     // 어제 화면에서 체크하면 어제 23:59:59로 기록 (연속 달성에는 반영)
     const completedAt = completionTimeFor(selectedDate, todayKey, Date.now());
-    setTodos(toggleTodo(todos, id, completedAt));
+    // 골드: 오늘 날짜로 처음 완료할 때만 +10 (규칙은 shop/domain/wallet.js)
+    const result = applyCompletionReward(todos, earnLog, id, completedAt, todayKey);
+    setTodos(toggleTodo(result.todos, id, completedAt));
     setCompletionLog(updateCompletionLog(completionLog, target, completedAt));
+    if (result.earnLog !== earnLog) setEarnLog(result.earnLog);
+    if (result.reward.status !== RewardStatus.UNCHECK) {
+      showToast(rewardMessage(result.reward), result.reward.status === RewardStatus.GRANTED);
+    }
   };
 
   const handleRemove = (id) => {
@@ -163,7 +185,7 @@ export default function TodoScreen({ onNavigate }) {
 
   return (
     <View style={s.screen}>
-      <AppHeader badgeLabel="최고 점수" badgeValue={bestScoreText} />
+      <AppHeader badgeLabel="보유 골드" badgeValue={balance == null ? "-" : `${balance}G`} />
       <SurfaceStrip />
 
       <ScrollView contentContainerStyle={s.content}>
@@ -325,6 +347,19 @@ export default function TodoScreen({ onNavigate }) {
           </Frame>
         )}
       </ScrollView>
+
+      {toast && (
+        <Animated.View
+          key={toast.key}
+          entering={FadeInDown.duration(180)}
+          exiting={FadeOut.duration(200)}
+          style={[s.toast, toast.good && s.toastGood]}
+          pointerEvents="none"
+        >
+          {toast.good && <Image source={TILE.gold} style={s.toastIcon} />}
+          <Text style={[s.toastText, toast.good && s.toastTextGood]}>{toast.text}</Text>
+        </Animated.View>
+      )}
 
       <TabBar active="todo" onNavigate={onNavigate} />
     </View>
@@ -490,6 +525,24 @@ const s = StyleSheet.create({
   readOnlyNote: { marginTop: 12, fontSize: 13, color: C.sub, textAlign: "center" },
 
   list: { gap: 8 },
+  toast: {
+    position: "absolute",
+    top: 100,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: C.inset,
+    borderWidth: 3,
+    borderColor: C.line,
+    zIndex: 10,
+  },
+  toastGood: { borderColor: C.gold, backgroundColor: C.headerBg },
+  toastIcon: { width: 20, height: 20 },
+  toastText: { fontSize: 13, fontWeight: "700", color: C.sub },
+  toastTextGood: { fontSize: 18, fontWeight: "900", color: C.gold },
   rowWrap: { gap: 0 },
   checkLocked: { opacity: 0.35, borderStyle: "dashed" },
   smallButton: {

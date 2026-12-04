@@ -1,10 +1,11 @@
 // src/features/todo/domain/todo.js
 // 화면/저장소 없이 동작하는 투두 순수 함수들
 // - todo: { id: string, text: string, category: string, date: "YYYY-MM-DD",
-//           done: boolean, completedAt: number | null }
+//           done: boolean, completedAt: number | null, rewarded: boolean }
 //   category: domain/category.js의 CATEGORIES 중 하나 (기본 "미분류")
 //   date: 예정일. 이 날짜 화면에 보이고, 지나도 미완료면 오늘 화면에 "밀림"으로 같이 보인다
 //   completedAt: 완료 시각(ms). 체크 해제하면 null
+//   rewarded: 골드를 이미 받았는지 (shop/domain/wallet.js, 해제해도 유지)
 // - completionLog: { "YYYY-MM-DD": 그 날 완료한 개수 } (투두 목록과 따로 저장, 삭제해도 유지)
 // - 원본 배열/객체는 수정하지 않고 항상 새 값을 반환한다
 // - 현재 시각(now, ms)이나 오늘 날짜(todayKey)는 인자로 받는다
@@ -31,7 +32,7 @@ export function addTodo(todos, text, id, date) {
   if (!trimmed) return todos;
   const created = createdAtOf({ id });
   const due = date ?? (created != null ? toDateKey(created) : null);
-  return [...todos, { id, text: trimmed, category: DEFAULT_CATEGORY, date: due, done: false, completedAt: null }];
+  return [...todos, { id, text: trimmed, category: DEFAULT_CATEGORY, date: due, done: false, completedAt: null, rewarded: false }];
 }
 
 // id가 같은 할 일의 done을 뒤집고 completedAt을 기록/해제
@@ -123,6 +124,7 @@ export function completionTimeFor(dateKey, todayKey, now) {
 // - completedAt이 없으면 null
 // - meta 필드는 category로 교체: 기존 데이터는 미분류
 // - date(예정일)가 없으면 만든 날짜(id), 그것도 없으면 완료한 날짜, 그것도 없으면 fallbackDate
+// - rewarded가 없으면 false
 export function normalizeTodos(todos, fallbackDate = null) {
   return todos.map((t) => {
     const { meta, ...rest } = t;
@@ -139,6 +141,7 @@ export function normalizeTodos(todos, fallbackDate = null) {
       category: normalizeCategory(t.category),
       date,
       completedAt,
+      rewarded: t.rewarded === true,
     };
   });
 }
