@@ -16,7 +16,8 @@ import {
   toggleTodo,
   removeTodo,
   countDone,
-  normalizeTodos,
+  mergeLoadedTodos,
+  splitVisibleTodos,
   updateCompletionLog,
   todosForDate,
   setTodoCategory,
@@ -84,7 +85,8 @@ export default function TodoScreen() {
       .then((stored) => {
         if (cancelled) return;
         // 불러오는 동안 추가한 항목이 있으면 뒤에 이어 붙임
-        setTodos((prev) => [...normalizeTodos(stored, toDateKey(Date.now())), ...prev]);
+        // 이 effect가 같은 마운트에서 다시 돌아도(개발 중 Fast Refresh 등) 같은 id는 하나만 남는다
+        setTodos((prev) => mergeLoadedTodos(stored, prev, toDateKey(Date.now())));
         setTodosLoaded(true);
       })
       .catch((e) => console.warn("투두 불러오기 실패", e));
@@ -128,6 +130,9 @@ export default function TodoScreen() {
 
   const visibleTodos = todosForDate(todos, selectedDate, todayKey);
   const doneCount = countDone(visibleTodos);
+  // 지난 미완료(밀린 할 일)는 오늘 목록과 따로, 기본 접힘
+  const { current: currentTodos, overdue: overdueTodos } = splitVisibleTodos(visibleTodos);
+  const [overdueOpen, setOverdueOpen] = useState(false);
 
   // 체크/해제: 투두의 completedAt과 날짜별 완료 기록을 같이 갱신
   const handleToggle = (id) => {
@@ -198,6 +203,20 @@ export default function TodoScreen() {
 
   const bestScoreText = bestScore == null ? "-" : String(bestScore);
 
+  const renderRow = (todo) => (
+    <TodoRow
+      key={todo.id}
+      todo={todo}
+      perms={perms}
+      todayKey={todayKey}
+      lastDate={lastDate}
+      onToggle={() => handleToggle(todo.id)}
+      onRemove={() => handleRemove(todo.id)}
+      onMove={(dateKey) => handleMove(todo.id, dateKey)}
+      onCycleCategory={() => handleCycleCategory(todo.id)}
+    />
+  );
+
   return (
     <View style={s.screen}>
 
@@ -245,19 +264,15 @@ export default function TodoScreen() {
                 <Text style={s.emptyText}>{EMPTY_TEXTS[viewMode]}</Text>
               </View>
             )}
-            {visibleTodos.map((todo) => (
-              <TodoRow
-                key={todo.id}
-                todo={todo}
-                perms={perms}
-                todayKey={todayKey}
-                lastDate={lastDate}
-                onToggle={() => handleToggle(todo.id)}
-                onRemove={() => handleRemove(todo.id)}
-                onMove={(dateKey) => handleMove(todo.id, dateKey)}
-                onCycleCategory={() => handleCycleCategory(todo.id)}
+            {currentTodos.map(renderRow)}
+            {overdueTodos.length > 0 && (
+              <FoldHeader
+                label={`밀린 할 일 ${overdueTodos.length}개`}
+                open={overdueOpen}
+                onPress={() => setOverdueOpen((v) => !v)}
               />
-            ))}
+            )}
+            {overdueOpen && overdueTodos.map(renderRow)}
           </View>
 
           {perms.canAdd ? (
@@ -410,6 +425,23 @@ const READ_ONLY_NOTES = {
 };
 
 /* ---------- 작은 컴포넌트들 ---------- */
+
+// 접고 펴는 묶음 제목 ("밀린 할 일 n개 ▸")
+function FoldHeader({ label, open, onPress }) {
+  return (
+    <Pressable
+      style={s.foldHeader}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      accessibilityLabel={label}
+    >
+      <Text style={s.foldHeaderText}>
+        {label} {open ? "▾" : "▸"}
+      </Text>
+    </Pressable>
+  );
+}
 
 const DUE_COLORS = { today: C.green, future: C.sub, overdue: C.orange };
 
@@ -580,6 +612,8 @@ const s = StyleSheet.create({
   toastText: { fontSize: 13, fontWeight: "700", color: C.sub },
   toastTextGood: { fontSize: 18, fontWeight: "900", color: C.gold },
   rowWrap: { gap: 0 },
+  foldHeader: { paddingVertical: 6, paddingHorizontal: 4 },
+  foldHeaderText: { fontSize: 13, fontWeight: "900", color: C.sub },
   checkLocked: { opacity: 0.35, borderStyle: "dashed" },
   smallButton: {
     height: 30,

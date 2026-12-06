@@ -125,8 +125,15 @@ export function completionTimeFor(dateKey, todayKey, now) {
 // - meta 필드는 category로 교체: 기존 데이터는 미분류
 // - date(예정일)가 없으면 만든 날짜(id), 그것도 없으면 완료한 날짜, 그것도 없으면 fallbackDate
 // - rewarded가 없으면 false
+// - 같은 id가 여러 개면 처음 것 하나만 남김 (예전 불러오기 버그로 쌓인 중복 정리)
 export function normalizeTodos(todos, fallbackDate = null) {
-  return todos.map((t) => {
+  const seen = new Set();
+  const unique = todos.filter((t) => {
+    if (seen.has(t.id)) return false;
+    seen.add(t.id);
+    return true;
+  });
+  return unique.map((t) => {
     const { meta, ...rest } = t;
     const completedAt = t.completedAt === undefined ? null : t.completedAt;
     let date = typeof t.date === "string" && DATE_KEY_RE.test(t.date) ? t.date : null;
@@ -144,6 +151,26 @@ export function normalizeTodos(todos, fallbackDate = null) {
       rewarded: t.rewarded === true,
     };
   });
+}
+
+// 저장소에서 불러온 목록(stored)과 화면에 이미 있는 목록(current)을 합침
+// - 불러오는 동안 추가한 항목은 뒤에 이어 붙임
+// - 같은 id는 하나만: 화면에 있는 값(더 최신)을 쓰고 순서는 저장된 순서
+// - 같은 목록으로 여러 번 불러와도 결과가 같다 (불러오기 effect가 다시 돌아도 복제되지 않음)
+export function mergeLoadedTodos(stored, current, fallbackDate = null) {
+  const currentById = new Map(current.map((t) => [t.id, t]));
+  const storedIds = new Set(stored.map((t) => t.id));
+  const merged = [...stored.map((t) => currentById.get(t.id) ?? t), ...current.filter((t) => !storedIds.has(t.id))];
+  return normalizeTodos(merged, fallbackDate);
+}
+
+// 보고 있는 날짜 화면의 목록을 나눔 (todosForDate 결과를 받음)
+// - current: 그 날 예정인 할 일 / overdue: 예정일이 지난 미완료 (오늘 화면에만 있음)
+export function splitVisibleTodos(visible) {
+  return {
+    current: visible.filter((t) => !t.overdue),
+    overdue: visible.filter((t) => t.overdue),
+  };
 }
 
 // 토글 직전의 todo를 받아 completionLog를 갱신
