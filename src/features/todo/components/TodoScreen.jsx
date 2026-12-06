@@ -131,9 +131,12 @@ export default function TodoScreen() {
 
   const visibleTodos = todosForDate(todos, selectedDate, todayKey);
   const doneCount = countDone(visibleTodos);
-  // 지난 미완료(밀린 할 일)는 오늘 목록과 따로, 기본 접힘
-  const { current: currentTodos, overdue: overdueTodos } = splitVisibleTodos(visibleTodos);
+  // 지난 미완료(밀린 할 일)와 완료한 할 일은 목록 아래 따로, 기본 접힘
+  const { current: currentTodos, overdue: overdueTodos, done: doneTodos } = splitVisibleTodos(visibleTodos);
   const [overdueOpen, setOverdueOpen] = useState(false);
+  const [doneOpen, setDoneOpen] = useState(false);
+  // 누적 기록·진행도·최근 7일·카테고리 비율·INVENTORY 묶음, 기본 접힘
+  const [summaryOpen, setSummaryOpen] = useState(false);
 
   // 체크/해제: 투두의 completedAt과 날짜별 완료 기록을 같이 갱신
   const handleToggle = (id) => {
@@ -279,6 +282,10 @@ export default function TodoScreen() {
               />
             )}
             {overdueOpen && overdueTodos.map(renderRow)}
+            {doneTodos.length > 0 && (
+              <FoldHeader label={`완료 ${doneTodos.length}개`} open={doneOpen} onPress={() => setDoneOpen((v) => !v)} />
+            )}
+            {doneOpen && doneTodos.map(renderRow)}
           </View>
 
           {perms.canAdd ? (
@@ -303,95 +310,109 @@ export default function TodoScreen() {
           {viewMode === "future" && <Text style={s.readOnlyNote}>미래 날짜는 그 날이 되면 체크할 수 있어요</Text>}
         </Frame>
 
-        {/* 누적 기록 */}
-        <Frame>
-          <Text style={[s.cardTitle, s.cardTitleGap]}>누적 기록</Text>
-          <View style={s.statsRow}>
-            <Stat label="연속 달성" value={String(currentStreak)} unit="일" valueColor={C.orange} />
-            <View style={s.statDivider} />
-            <Stat label="최고 연속" value={String(bestStreak)} unit="일" />
-            <View style={s.statDivider} />
-            <Stat label="최고 점수" value={bestScoreText} valueColor={C.gold} />
-          </View>
-        </Frame>
-
-        {/* 기록 요약 */}
-        <Frame>
-          <View style={s.cardHead}>
-            <Text style={s.cardTitle}>{isToday ? "오늘의 진행도" : "그 날의 진행도"}</Text>
-            <Text style={s.cardTitle}>
-              {doneCount} / {visibleTodos.length}
-            </Text>
-          </View>
-          <View style={s.progressTrack}>
-            {visibleTodos.length === 0 ? (
-              <View style={s.progressSeg} />
-            ) : (
-              visibleTodos.map((t) => <View key={t.id} style={[s.progressSeg, t.done && s.progressSegDone]} />)
-            )}
-          </View>
-
-          <View style={[s.cardHead, s.sectionGap]}>
-            <Text style={s.cardTitle}>최근 7일</Text>
-            <Text style={s.cardSub}>지층 {themeLevel}단계</Text>
-          </View>
-          <WeekStrip days={last7Days} todayKey={todayKey} />
-
-          <Text style={[s.cardTitle, s.sectionGap]}>카테고리 비율</Text>
-          <View style={s.ratioTrack}>
-            {ratios.length === 0 ? (
-              <View style={s.ratioEmpty} />
-            ) : (
-              ratios.map((r) => (
-                <View key={r.category} style={{ flex: r.count, backgroundColor: categoryColors[r.category] }} />
-              ))
-            )}
-          </View>
-          <View style={s.legendRow}>
-            {ratios.length === 0 ? (
-              <Text style={s.legendText}>할 일을 추가하면 비율이 보여요</Text>
-            ) : (
-              ratios.map((r) => (
-                <View key={r.category} style={s.legendItem}>
-                  <View style={[s.legendDot, { backgroundColor: categoryColors[r.category] }]} />
-                  <Text style={s.legendText}>
-                    {r.category} {Math.round(r.ratio * 100)}%
-                  </Text>
-                </View>
-              ))
-            )}
-          </View>
-        </Frame>
-
-        {/* INVENTORY: 보상 대기 블럭 */}
+        {/* 기록 요약 (아래 카드들을 묶어서 기본 접힘) */}
         <Pressable
-          style={[s.inventoryButton, inventoryOpen && s.inventoryButtonOpen]}
-          onPress={() => setInventoryOpen((v) => !v)}
+          style={s.summaryToggle}
+          onPress={() => setSummaryOpen((v) => !v)}
           accessibilityRole="button"
-          accessibilityState={{ expanded: inventoryOpen }}
-          accessibilityLabel="인벤토리"
+          accessibilityState={{ expanded: summaryOpen }}
+          accessibilityLabel="기록 요약"
         >
-          <Image source={TILE.gold} style={s.inventoryIcon} />
-          <Text style={s.inventoryText}>INVENTORY</Text>
-          <Text style={s.inventoryCount}>
-            {Math.min(doneCount, REWARD_SLOTS)} / {REWARD_SLOTS}
-          </Text>
+          <Text style={s.summaryToggleText}>기록 요약 {summaryOpen ? "▾" : "▸"}</Text>
         </Pressable>
-        {inventoryOpen && (
-          <Frame>
-            <Text style={s.cardTitle}>보상 대기 블럭</Text>
-            <View style={s.slotRow}>
-              {Array.from({ length: REWARD_SLOTS }).map((_, i) => (
-                <View key={i} style={s.slot}>
-                  {i < doneCount ? (
-                    <Image source={TILE.gold} style={s.slotImg} />
-                  ) : (
-                    <Text style={s.slotPlus}>+</Text>
-                  )}
+        {summaryOpen && (
+          <>
+            {/* 누적 기록 */}
+            <Frame>
+              <Text style={[s.cardTitle, s.cardTitleGap]}>누적 기록</Text>
+              <View style={s.statsRow}>
+                <Stat label="연속 달성" value={String(currentStreak)} unit="일" valueColor={C.orange} />
+                <View style={s.statDivider} />
+                <Stat label="최고 연속" value={String(bestStreak)} unit="일" />
+                <View style={s.statDivider} />
+                <Stat label="최고 점수" value={bestScoreText} valueColor={C.gold} />
+              </View>
+            </Frame>
+    
+            {/* 기록 요약 */}
+            <Frame>
+              <View style={s.cardHead}>
+                <Text style={s.cardTitle}>{isToday ? "오늘의 진행도" : "그 날의 진행도"}</Text>
+                <Text style={s.cardTitle}>
+                  {doneCount} / {visibleTodos.length}
+                </Text>
+              </View>
+              <View style={s.progressTrack}>
+                {visibleTodos.length === 0 ? (
+                  <View style={s.progressSeg} />
+                ) : (
+                  visibleTodos.map((t) => <View key={t.id} style={[s.progressSeg, t.done && s.progressSegDone]} />)
+                )}
+              </View>
+    
+              <View style={[s.cardHead, s.sectionGap]}>
+                <Text style={s.cardTitle}>최근 7일</Text>
+                <Text style={s.cardSub}>지층 {themeLevel}단계</Text>
+              </View>
+              <WeekStrip days={last7Days} todayKey={todayKey} />
+    
+              <Text style={[s.cardTitle, s.sectionGap]}>카테고리 비율</Text>
+              <View style={s.ratioTrack}>
+                {ratios.length === 0 ? (
+                  <View style={s.ratioEmpty} />
+                ) : (
+                  ratios.map((r) => (
+                    <View key={r.category} style={{ flex: r.count, backgroundColor: categoryColors[r.category] }} />
+                  ))
+                )}
+              </View>
+              <View style={s.legendRow}>
+                {ratios.length === 0 ? (
+                  <Text style={s.legendText}>할 일을 추가하면 비율이 보여요</Text>
+                ) : (
+                  ratios.map((r) => (
+                    <View key={r.category} style={s.legendItem}>
+                      <View style={[s.legendDot, { backgroundColor: categoryColors[r.category] }]} />
+                      <Text style={s.legendText}>
+                        {r.category} {Math.round(r.ratio * 100)}%
+                      </Text>
+                    </View>
+                  ))
+                )}
+              </View>
+            </Frame>
+    
+            {/* INVENTORY: 보상 대기 블럭 */}
+            <Pressable
+              style={[s.inventoryButton, inventoryOpen && s.inventoryButtonOpen]}
+              onPress={() => setInventoryOpen((v) => !v)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: inventoryOpen }}
+              accessibilityLabel="인벤토리"
+            >
+              <Image source={TILE.gold} style={s.inventoryIcon} />
+              <Text style={s.inventoryText}>INVENTORY</Text>
+              <Text style={s.inventoryCount}>
+                {Math.min(doneCount, REWARD_SLOTS)} / {REWARD_SLOTS}
+              </Text>
+            </Pressable>
+            {inventoryOpen && (
+              <Frame>
+                <Text style={s.cardTitle}>보상 대기 블럭</Text>
+                <View style={s.slotRow}>
+                  {Array.from({ length: REWARD_SLOTS }).map((_, i) => (
+                    <View key={i} style={s.slot}>
+                      {i < doneCount ? (
+                        <Image source={TILE.gold} style={s.slotImg} />
+                      ) : (
+                        <Text style={s.slotPlus}>+</Text>
+                      )}
+                    </View>
+                  ))}
                 </View>
-              ))}
-            </View>
-          </Frame>
+              </Frame>
+            )}
+          </>
         )}
       </ScrollView>
 
@@ -493,24 +514,21 @@ function TodoRow({ todo, perms, todayKey, lastDate, onToggle, onRemove, onMove, 
           {todo.done && <Text style={s.checkMark}>✓</Text>}
         </Pressable>
       </Animated.View>
-      <View style={s.flex1}>
-        <Text style={[s.rowText, todo.done && s.rowTextDone]} numberOfLines={2} ellipsizeMode="tail">
-          {todo.text}
-        </Text>
-        <View style={s.metaRow}>
-          <Pressable
-            onPress={onCycleCategory}
-            disabled={!perms.canEditCategory}
-            style={[s.tag, { borderColor: categoryColors[todo.category] }]}
-            accessibilityRole="button"
-            accessibilityLabel={`카테고리 ${todo.category}${perms.canEditCategory ? ", 눌러서 변경" : ""}`}
-            hitSlop={6}
-          >
-            <Text style={[s.tagText, { color: categoryColors[todo.category] }]}>{todo.category}</Text>
-          </Pressable>
-          {due && <Text style={[s.rowMeta, { color: DUE_COLORS[due.kind] }]}>{due.label}</Text>}
-        </View>
-      </View>
+      {/* 텍스트 · 카테고리 태그 · D-day를 한 줄에 */}
+      <Text style={[s.rowText, s.flex1, todo.done && s.rowTextDone]} numberOfLines={2} ellipsizeMode="tail">
+        {todo.text}
+      </Text>
+      <Pressable
+        onPress={onCycleCategory}
+        disabled={!perms.canEditCategory}
+        style={[s.tag, { borderColor: categoryColors[todo.category] }]}
+        accessibilityRole="button"
+        accessibilityLabel={`카테고리 ${todo.category}${perms.canEditCategory ? ", 눌러서 변경" : ""}`}
+        hitSlop={6}
+      >
+        <Text style={[s.tagText, { color: categoryColors[todo.category] }]}>{todo.category}</Text>
+      </Pressable>
+      {due && <Text style={[s.rowMeta, { color: DUE_COLORS[due.kind] }]}>{due.label}</Text>}
       {todo.done && <Image source={TILE.gold} style={s.rowReward} />}
       {canMove && (
         <Pressable
@@ -589,7 +607,7 @@ const s = StyleSheet.create({
   dateText: { fontSize: 13, fontWeight: "700", color: C.text },
   readOnlyNote: { marginTop: 12, fontSize: 13, color: C.sub, textAlign: "center" },
 
-  list: { gap: 8 },
+  list: { gap: 6 },
   shieldRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   shieldIcon: { width: 28, height: 28 },
   shieldText: { flex: 1, fontSize: 13, color: C.text, lineHeight: 19 },
@@ -623,18 +641,27 @@ const s = StyleSheet.create({
   rowWrap: { gap: 0 },
   foldHeader: { paddingVertical: 6, paddingHorizontal: 4 },
   foldHeaderText: { fontSize: 13, fontWeight: "900", color: C.sub },
+  summaryToggle: {
+    height: 40,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    backgroundColor: C.woodMid,
+    borderWidth: 3,
+    borderColor: C.woodDark,
+  },
+  summaryToggleText: { fontSize: 15, fontWeight: "900", color: C.text },
   checkLocked: { opacity: 0.35, borderStyle: "dashed" },
   smallButton: {
-    height: 30,
-    paddingHorizontal: 8,
+    height: 22,
+    paddingHorizontal: 5,
     backgroundColor: C.inset,
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: C.line,
     alignItems: "center",
     justifyContent: "center",
   },
   smallButtonOn: { borderColor: C.gold },
-  smallButtonText: { fontSize: 12, fontWeight: "900", color: C.sub },
+  smallButtonText: { fontSize: 11, fontWeight: "900", color: C.sub },
   pickRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -663,40 +690,39 @@ const s = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    gap: 6,
+    paddingVertical: 5,
+    paddingHorizontal: 8,
     backgroundColor: C.inset,
     borderWidth: 2,
     borderColor: C.woodMid,
   },
   check: {
-    width: 30,
-    height: 30,
+    width: 22,
+    height: 22,
     borderWidth: 3,
     borderColor: C.text,
     alignItems: "center",
     justifyContent: "center",
   },
   checkDone: { backgroundColor: C.green, borderColor: C.greenDark },
-  checkMark: { fontSize: 18, fontWeight: "900", color: C.white },
-  rowText: { fontSize: 16, fontWeight: "700", color: C.text },
+  checkMark: { fontSize: 13, fontWeight: "900", color: C.white },
+  rowText: { fontSize: 14, fontWeight: "700", color: C.text },
   rowTextDone: { color: C.sub, textDecorationLine: "line-through" },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
-  rowMeta: { fontSize: 12, color: C.sub },
-  tag: { paddingHorizontal: 6, paddingVertical: 1, borderWidth: 2, backgroundColor: C.panel },
-  tagText: { fontSize: 11, fontWeight: "900" },
-  rowReward: { width: 26, height: 26 },
+  rowMeta: { fontSize: 11, color: C.sub },
+  tag: { paddingHorizontal: 4, borderWidth: 2, backgroundColor: C.panel },
+  tagText: { fontSize: 10, fontWeight: "900" },
+  rowReward: { width: 18, height: 18 },
   removeButton: {
-    width: 30,
-    height: 30,
+    width: 22,
+    height: 22,
     backgroundColor: C.inset,
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: C.line,
     alignItems: "center",
     justifyContent: "center",
   },
-  removeButtonText: { fontSize: 16, fontWeight: "900", color: C.sub },
+  removeButtonText: { fontSize: 12, fontWeight: "900", color: C.sub },
 
   inputRow: {
     flexDirection: "row",

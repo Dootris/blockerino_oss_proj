@@ -171,11 +171,13 @@ export function mergeLoadedTodos(stored, current, fallbackDate = null) {
 }
 
 // 보고 있는 날짜 화면의 목록을 나눔 (todosForDate 결과를 받음)
-// - current: 그 날 예정인 할 일 / overdue: 예정일이 지난 미완료 (오늘 화면에만 있음)
+// - current: 그 날 예정인 미완료 / overdue: 예정일이 지난 미완료 (오늘 화면에만 있음)
+// - done: 그 날 완료한 할 일
 export function splitVisibleTodos(visible) {
   return {
-    current: visible.filter((t) => !t.overdue),
+    current: visible.filter((t) => !t.overdue && !t.done),
     overdue: visible.filter((t) => t.overdue),
+    done: visible.filter((t) => t.done),
   };
 }
 
