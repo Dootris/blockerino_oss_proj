@@ -46,6 +46,12 @@ export function weekdayOf(key) {
 
 const WEEKDAYS_KO = ["일", "월", "화", "수", "목", "금", "토"];
 
+// 날짜 키 → "12월 3일" (요일 없음)
+export function formatMonthDay(key) {
+  const [, m, d] = key.split("-").map(Number);
+  return `${m}월 ${d}일`;
+}
+
 // 날짜 키 → "12월 3일 (목)"
 export function formatDateLabel(key) {
   const [, m, d] = key.split("-").map(Number);

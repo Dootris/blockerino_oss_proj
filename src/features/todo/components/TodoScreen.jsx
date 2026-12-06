@@ -28,6 +28,7 @@ import {
   isSchedulableDate,
   lastSchedulableDate,
   completionTimeFor,
+  initialPickDate,
 } from "../domain/todo";
 import { DEFAULT_CATEGORY, categoryRatios, nextCategory } from "../domain/category";
 import { classifyTodo } from "../../infrastructure/todoApi";
@@ -35,7 +36,7 @@ import { loadTodos, saveTodos, saveCompletionLog } from "../../../infrastructure
 import { getBestScore } from "../../../infrastructure/Storage";
 import { completionLogAtom, protectedDaysAtom, useGameLink } from "../../../state/useGameLink";
 import { GameModeType } from "../../state/useAppState";
-import { addDays, formatDateLabel, toDateKey } from "../../../shared/utils/date";
+import { addDays, formatDateLabel, formatMonthDay, toDateKey } from "../../../shared/utils/date";
 import { categoryColors, pixelColors as C } from "../../../shared/utils/Color";
 import Frame from "../../../shared/components/PixelFrame";
 import { Stat, TILE } from "../../../shared/components/PixelLayout";
@@ -157,9 +158,14 @@ export default function TodoScreen() {
   };
 
   // 예정일 변경 (오늘 ~ 30일 뒤, 완료된 투두는 domain에서 무시)
+  // 옮기면 지금 화면에서 사라질 수 있어서 어디로 갔는지 토스트로 알려준다
   const handleMove = (id, dateKey) => {
     if (!perms.canMove) return;
+    const target = todos.find((t) => t.id === id);
+    const moved = moveTodoDate(todos, id, dateKey, todayKey).find((t) => t.id === id);
+    if (!target || !moved || moved.date === target.date) return;
     setTodos((prev) => moveTodoDate(prev, id, dateKey, todayKey));
+    showToast(`${formatMonthDay(dateKey)}로 옮겼어요`, false);
   };
 
   // 추가: 일단 미분류로 넣고, AI(또는 키워드) 분류 결과가 오면 카테고리를 채운다
@@ -450,7 +456,9 @@ function TodoRow({ todo, perms, todayKey, lastDate, onToggle, onRemove, onMove, 
   const canMove = perms.canMove && !todo.done;
   // 날짜 변경 중이면 고르고 있는 날짜, 아니면 null
   const [pickDate, setPickDate] = useState(null);
-  const openPicker = () => setPickDate(todo.date && todo.date > todayKey ? todo.date : todayKey);
+  const openPicker = () => setPickDate(initialPickDate(todo, todayKey));
+  // 지금 예정일과 같으면 옮길 수 없음 (버튼을 흐리게 표시)
+  const confirmDisabled = pickDate === todo.date;
   const confirmMove = () => {
     onMove(pickDate);
     setPickDate(null);
@@ -547,10 +555,11 @@ function TodoRow({ todo, perms, todayKey, lastDate, onToggle, onRemove, onMove, 
           <Text style={[s.dateArrowText, pickDate >= lastDate && s.dateArrowDisabled]}>›</Text>
         </Pressable>
         <Pressable
-          style={[s.smallButton, s.pickConfirm]}
+          style={[s.smallButton, s.pickConfirm, confirmDisabled && s.dateArrowDisabled]}
           onPress={confirmMove}
-          disabled={pickDate === todo.date}
+          disabled={confirmDisabled}
           accessibilityRole="button"
+          accessibilityState={{ disabled: confirmDisabled }}
         >
           <Text style={[s.smallButtonText, s.pickConfirmText]}>이동</Text>
         </Pressable>

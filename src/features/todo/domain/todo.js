@@ -76,6 +76,12 @@ export function moveTodoDate(todos, id, dateKey, todayKey) {
   return todos.map((t) => (t.id === id && !t.done ? { ...t, date: dateKey } : t));
 }
 
+// 날짜 변경 선택기를 열 때 처음 고를 날짜: 내일 (예정일이 이미 미래면 그 날)
+// (오늘 투두를 오늘로 열면 "이동"이 처음부터 비활성이라 날짜 변경이 안 되는 것처럼 보였다)
+export function initialPickDate(todo, todayKey) {
+  return todo.date && todo.date > todayKey ? todo.date : addDays(todayKey, 1);
+}
+
 // 보고 있는 날짜의 종류: "today" | "future" | "yesterday" | "past"
 export function dateViewMode(dateKey, todayKey) {
   const d = diffDays(todayKey, dateKey);
