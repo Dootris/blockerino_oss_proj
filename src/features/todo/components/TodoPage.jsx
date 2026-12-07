@@ -23,6 +23,7 @@ import { COLLECTIBLES_COMING_SOON } from "@/src/features/lobby/domain/collectibl
 import { countRemainingTodos } from "@/src/features/lobby/domain/lobbyStatus";
 import { TODO_LAYOUT, TodoTab } from "../domain/layout";
 import RowMenu from "./RowMenu";
+import TaskModal from "./TaskModal";
 import TaskTab from "./TaskTab";
 import TodoTabs from "./TodoTabs";
 import { Panel } from "./TodoUi";
@@ -37,6 +38,8 @@ export default function TodoPage() {
   const [ tab, setTab ] = useState(TodoTab.TASKS);
   // ⋯ 메뉴: { todo, perms } | null
   const [ menu, setMenu ] = useState(null);
+  // 추가·수정 모달: { mode: "add" | "edit" | "date", todo, initialDate, canRemove } | null
+  const [ modal, setModal ] = useState(null);
 
   const todayKey = toDateKey(Date.now());
   const todos = useTodos();
@@ -76,10 +79,31 @@ export default function TodoPage() {
     setMenu(null);
   };
 
-  const handleRemove = () => {
-    actions.remove(menu.todo.id);
+  const handleRemove = (todo) => {
+    actions.remove(todo.id);
     setMenu(null);
+    setModal(null);
     showToast("삭제했어요");
+  };
+
+  const openAdd = (dateKey) => setModal({ mode: "add", todo: null, initialDate: dateKey, canRemove: false });
+  const openEdit = (mode) => {
+    setModal({ mode, todo: menu.todo, initialDate: null, canRemove: menu.perms.canRemove });
+    setMenu(null);
+  };
+
+  // 모달 저장: 추가면 add(카테고리가 미분류면 AI 분류), 수정이면 update(완료 상태·기록은 그대로)
+  const handleSave = (values) => {
+    const { text, date, ...fields } = values;
+    if (modal.mode === "add") {
+      if (!actions.add(text, date, fields)) return;
+      showToast(date === todayKey ? "할 일을 추가했어요" : `${formatShortDateLabel(date)}에 추가했어요`);
+    } else {
+      const changed = actions.update(modal.todo.id, { text, date, ...fields });
+      if (changed && date !== modal.todo.date) showToast(`${formatShortDateLabel(date)}로 옮겼어요`);
+      else if (changed) showToast("저장했어요");
+    }
+    setModal(null);
   };
 
   const shieldAvailable =
@@ -119,6 +143,7 @@ export default function TodoPage() {
               onToggle={handleToggle}
               onMore={(todo, access) => setMenu({ todo, perms: access.perms })}
               onAdd={handleAdd}
+              onOpenAdd={openAdd}
               onMoveToToday={(todo) => actions.moveToToday(todo.id)}
               onMoveAllToToday={actions.moveAllOverdue}
             />
@@ -133,9 +158,25 @@ export default function TodoPage() {
           todo={menu.todo}
           perms={menu.perms}
           isOverdue={isOverdue(menu.todo)}
+          onEdit={() => openEdit("edit")}
+          onEditDate={() => openEdit("date")}
           onMoveToToday={() => handleMoveToToday(menu.todo)}
-          onRemove={handleRemove}
+          onRemove={() => handleRemove(menu.todo)}
           onClose={() => setMenu(null)}
+        />
+      )}
+
+      {modal && (
+        <TaskModal
+          key={modal.todo?.id ?? "new"}
+          mode={modal.mode}
+          todo={modal.todo}
+          initialDate={modal.initialDate}
+          todayKey={todayKey}
+          canRemove={modal.canRemove}
+          onSave={handleSave}
+          onRemove={() => handleRemove(modal.todo)}
+          onClose={() => setModal(null)}
         />
       )}
     </LobbyStage>
