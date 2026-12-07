@@ -31,7 +31,7 @@ function StatusPill({ icon, label, value, compact }) {
 	return (
 		<View style={[s.pill, compact && s.pillCompact]} accessibilityLabel={`${label} ${value}`}>
 			<LobbyIcon name={icon} size={compact ? 20 : 26} />
-			<Text style={[s.pillText, compact && s.pillTextCompact]} numberOfLines={1}>
+			<Text style={[s.pillText, !compact && s.pillTextWide, compact && s.pillTextCompact]} numberOfLines={1}>
 				{value}
 			</Text>
 		</View>
@@ -57,6 +57,7 @@ const s = StyleSheet.create({
 	statsCompact: { flexWrap: "wrap", justifyContent: "flex-start", gap: 8 },
 	pill: { ...panel, flexDirection: "row", alignItems: "center", gap: 12, height: 52, minWidth: 190, paddingHorizontal: 18 },
 	pillCompact: { height: 40, minWidth: 0, paddingHorizontal: 10, gap: 8 },
-	pillText: { flex: 1, textAlign: "center", fontSize: 20, fontWeight: "900", color: C.text },
-	pillTextCompact: { flex: 0, fontSize: 15 },
+	pillText: { textAlign: "center", fontSize: 20, fontWeight: "900", color: C.text },
+	pillTextWide: { flex: 1 },
+	pillTextCompact: { fontSize: 15 },
 });

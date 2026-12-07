@@ -9,6 +9,8 @@ import { formatShortDateLabel, toDateKey } from "@/src/shared/utils/date";
 import { pixelColors as C } from "@/src/shared/utils/Color";
 import { useLobbyLayout } from "../useLobbyLayout";
 import { CHARACTERS } from "../domain/characters";
+import { SHELF_ROWS } from "../domain/collectibles";
+import CollectibleShelf from "./CollectibleShelf";
 import CharacterDisplay from "./CharacterDisplay";
 import CharacterSelectModal from "./CharacterSelectModal";
 import LobbyActions from "./LobbyActions";
@@ -48,6 +50,9 @@ export default function LobbyPage() {
 	return (
 		<View style={s.screen}>
 			<LobbyBackground />
+
+			{/* 수집품 진열장 (장식). 좁은 화면에서는 자리가 없어 숨긴다 */}
+			{!compact && <CollectibleShelf rows={SHELF_ROWS} itemSize={Math.max(28, pixel * 5)} style={s.shelf} />}
 
 			{/* 러그 위 가운데 캐릭터 (UI 레이어보다 뒤) */}
 			<View style={[s.characterLayer, compact && s.characterLayerCompact]} pointerEvents="box-none">
@@ -101,6 +106,7 @@ const s = StyleSheet.create({
 	ui: { ...StyleSheet.absoluteFillObject, padding: 14, gap: 12 },
 	body: { flex: 1, flexDirection: "row", gap: 16 },
 	bodyCompact: { flexDirection: "column", gap: 10 },
+	shelf: { position: "absolute", left: "24%", top: "27%", width: "14%", height: "36%" },
 	characterLayer: { position: "absolute", left: 0, right: 0, bottom: "22%", alignItems: "center" },
 	characterLayerCompact: { bottom: 160 },
 	actions: { paddingBottom: "2%" },
