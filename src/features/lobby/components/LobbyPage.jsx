@@ -66,9 +66,7 @@ export default function LobbyPage() {
 					<CollectibleShelf rows={SHELF_ROWS} itemSize={44} style={StyleSheet.absoluteFill} />
 				</View>
 
-				<View style={[absoluteBox(LOBBY_LAYOUT.character), s.center]} pointerEvents="box-none">
-					<CharacterDisplay character={character} pixel={10} onPress={() => setCharacterOpen(true)} />
-				</View>
+				<CharacterDisplay character={character} onPress={() => setCharacterOpen(true)} />
 
 				<LobbyStatusBar
 					maxDepth={maxDepth}
@@ -112,5 +110,4 @@ export default function LobbyPage() {
 const s = StyleSheet.create({
 	screen: { flex: 1, width: "100%", height: "100%", overflow: "hidden", backgroundColor: L.letterbox },
 	canvas: { position: "absolute", width: CANVAS_WIDTH, height: CANVAS_HEIGHT, overflow: "hidden" },
-	center: { alignItems: "center", justifyContent: "flex-end" },
 });

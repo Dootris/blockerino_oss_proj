@@ -1,64 +1,78 @@
 // src/features/lobby/components/CharacterSelectModal.jsx
-// 캐릭터 선택: 카드를 누르면 바로 적용되고 로비로 돌아간다
+// 캐릭터 선택: 3마리를 나란히 보여주고 현재 선택은 테두리로 강조. 누르면 바로 적용되고 닫힌다(onSelect)
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { lobbyColors as L, pixelColors as C } from "@/src/shared/utils/Color";
-import CharacterSprite from "./CharacterSprite";
+import { pixelColors as C } from "@/src/shared/utils/Color";
+import { LOBBY_ASSETS } from "../assets";
 import LobbyModal from "./LobbyModal";
+import PixelImage from "./PixelImage";
 
-export default function CharacterSelectModal({ visible, characters, selectedId, onSelect, onClose }) {
+// 640×420 모달 안 좌표
+const CARD = { width: 160, height: 210, gap: 22, top: 96 };
+const CAT_SIZE = 140;
+
+export default function CharacterSelectModal({ visible, scale, characters, selectedId, onSelect, onClose }) {
+	const rowWidth = characters.length * CARD.width + (characters.length - 1) * CARD.gap;
+	const left0 = (640 - rowWidth) / 2;
 	return (
-		<LobbyModal visible={visible} title="캐릭터 선택" onClose={onClose}>
-			<View style={s.grid}>
-				{characters.map((c) => {
-					const selected = c.id === selectedId;
-					return (
-						<Pressable
-							key={c.id}
-							onPress={() => onSelect(c.id)}
-							accessibilityRole="radio"
-							accessibilityState={{ checked: selected }}
-							accessibilityLabel={c.name}
-							style={({ pressed }) => [s.card, selected && s.cardSelected, pressed && s.pressed]}
-						>
-							<CharacterSprite character={c} pixel={5} />
-							<Text style={[s.name, selected && s.nameSelected]}>{c.name}</Text>
-							{selected && (
-								<View style={s.check}>
-									<Text style={s.checkText}>선택됨</Text>
-								</View>
-							)}
-						</Pressable>
-					);
-				})}
-			</View>
+		<LobbyModal visible={visible} title="캐릭터 선택" scale={scale} onClose={onClose}>
+			{characters.map((c, i) => {
+				const selected = c.id === selectedId;
+				return (
+					<Pressable
+						key={c.id}
+						onPress={() => onSelect(c.id)}
+						accessibilityRole="radio"
+						accessibilityState={{ checked: selected }}
+						accessibilityLabel={c.name}
+						style={({ pressed }) => [
+							s.card,
+							{ left: left0 + i * (CARD.width + CARD.gap) },
+							selected && s.cardSelected,
+							pressed && s.pressed,
+						]}
+					>
+						<PixelImage source={LOBBY_ASSETS.cats[c.sprite]} width={CAT_SIZE} height={CAT_SIZE} resizeMode="contain" />
+						<Text style={[s.name, selected && s.nameSelected]} numberOfLines={1}>
+							{c.name}
+						</Text>
+						{selected && (
+							<View style={s.check} pointerEvents="none">
+								<Text style={s.checkText}>선택됨</Text>
+							</View>
+						)}
+					</Pressable>
+				);
+			})}
 		</LobbyModal>
 	);
 }
 
 const s = StyleSheet.create({
-	grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 12 },
 	card: {
-		width: 160,
+		position: "absolute",
+		top: CARD.top,
+		width: CARD.width,
+		height: CARD.height,
 		alignItems: "center",
-		gap: 10,
-		paddingVertical: 16,
-		backgroundColor: C.inset,
+		justifyContent: "center",
+		gap: 6,
 		borderWidth: 4,
-		borderColor: C.woodDark,
+		borderColor: "transparent",
+		borderRadius: 2,
 	},
-	cardSelected: { backgroundColor: L.wallLight, borderColor: C.gold },
+	cardSelected: { borderColor: C.gold, backgroundColor: "rgba(255, 220, 140, 0.35)" },
 	pressed: { transform: [{ translateY: 2 }] },
-	name: { fontSize: 18, fontWeight: "900", color: C.text },
-	nameSelected: { color: C.gold },
+	name: { fontSize: 20, fontWeight: "900", color: C.textDark },
+	nameSelected: { color: C.woodDark },
 	check: {
 		position: "absolute",
-		top: 6,
-		right: 6,
-		paddingHorizontal: 6,
+		top: -12,
+		right: -8,
+		paddingHorizontal: 8,
 		paddingVertical: 2,
-		backgroundColor: C.gold,
+		backgroundColor: C.woodDark,
 		borderWidth: 2,
-		borderColor: C.woodDark,
+		borderColor: C.gold,
 	},
-	checkText: { fontSize: 11, fontWeight: "900", color: C.textDark },
+	checkText: { fontSize: 13, fontWeight: "900", color: C.gold },
 });
