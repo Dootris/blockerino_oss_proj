@@ -8,9 +8,9 @@ import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useLobbyMaxDepth, useLobbyNavigation, useRemainingTodos, useSelectedCharacter } from "@/src/state/useLobby";
 import { formatShortDateLabel, toDateKey } from "@/src/shared/utils/date";
 import { lobbyColors as L } from "@/src/shared/utils/Color";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, LOBBY_LAYOUT, stageScale } from "../domain/layout";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, stageScale } from "../domain/layout";
 import { CHARACTERS } from "../domain/characters";
-import { SHELF_ROWS } from "../domain/collectibles";
+import { COLLECTIBLES_COMING_SOON, SHELF_ITEMS } from "../domain/collectibles";
 import CollectibleShelf from "./CollectibleShelf";
 import CharacterDisplay from "./CharacterDisplay";
 import CharacterSelectModal from "./CharacterSelectModal";
@@ -20,7 +20,6 @@ import LobbySidebar, { SidebarItem } from "./LobbySidebar";
 import LobbyStatusBar from "./LobbyStatusBar";
 import LobbyToast, { useLobbyToast } from "./LobbyToast";
 import ModeSelectModal from "./ModeSelectModal";
-import { absoluteBox } from "./PixelImage";
 
 export default function LobbyPage() {
 	const { width, height } = useWindowDimensions();
@@ -45,7 +44,7 @@ export default function LobbyPage() {
 
 	const handleSidebar = (key) => {
 		if (key === SidebarItem.TODO) openTodo();
-		else if (key === SidebarItem.COLLECTIBLES) showToast("수집품은 준비 중이에요");
+		else if (key === SidebarItem.COLLECTIBLES) showToast(COLLECTIBLES_COMING_SOON);
 		else if (key === SidebarItem.SETTINGS) openSettings();
 		// 로비: 이미 로비라서 아무것도 하지 않음
 	};
@@ -62,9 +61,7 @@ export default function LobbyPage() {
 			<View style={[s.canvas, canvasStyle]}>
 				<LobbyBackground />
 
-				<View style={absoluteBox(LOBBY_LAYOUT.shelf)}>
-					<CollectibleShelf rows={SHELF_ROWS} itemSize={44} style={StyleSheet.absoluteFill} />
-				</View>
+				<CollectibleShelf items={SHELF_ITEMS} onPress={() => showToast(COLLECTIBLES_COMING_SOON)} />
 
 				<CharacterDisplay character={character} onPress={() => setCharacterOpen(true)} />
 

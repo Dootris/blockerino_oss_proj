@@ -1,7 +1,7 @@
 // src/features/lobby/components/CharacterSelectModal.jsx
 // 캐릭터 선택: 3마리를 나란히 보여주고 현재 선택은 테두리로 강조. 누르면 바로 적용되고 닫힌다(onSelect)
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { pixelColors as C } from "@/src/shared/utils/Color";
+import { lobbyColors as L, pixelColors as C } from "@/src/shared/utils/Color";
 import { LOBBY_ASSETS } from "../assets";
 import LobbyModal from "./LobbyModal";
 import PixelImage from "./PixelImage";
@@ -60,7 +60,7 @@ const s = StyleSheet.create({
 		borderColor: "transparent",
 		borderRadius: 2,
 	},
-	cardSelected: { borderColor: C.gold, backgroundColor: "rgba(255, 220, 140, 0.35)" },
+	cardSelected: { borderColor: C.gold, backgroundColor: L.selectedGlow },
 	pressed: { transform: [{ translateY: 2 }] },
 	name: { fontSize: 20, fontWeight: "900", color: C.textDark },
 	nameSelected: { color: C.woodDark },

@@ -1,26 +1,8 @@
 // src/features/lobby/domain/collectibles.js
-// 로비 진열장에 놓는 장식 (순수 데이터)
-// - 지금은 획득·잠금 규칙이 없어서 고정된 장식이다
-// - 나중에 실제 수집품이 생기면 이 배열을 보유 수집품 목록으로 바꾸면 된다
-// - icon: domain/pixelArt.js의 PIXEL_ICONS 키, 또는 기존 타일 이미지 "tile:gold" | "tile:stone" | "tile:grass"
-export const SHELF_ROWS = [
-  [
-    { id: "trophy", name: "트로피", icon: "collectibles" },
-    { id: "gem", name: "보석", icon: "gem" },
-  ],
-  [
-    { id: "pickaxe", name: "곡괭이", icon: "logo" },
-    { id: "orb", name: "수정구", icon: "orb" },
-  ],
-  [
-    { id: "gold-ore", name: "금광석", icon: "tile:gold" },
-    { id: "stone", name: "돌", icon: "tile:stone" },
-  ],
-];
+// 로비 수집품 진열장 데이터 (순수 데이터)
+// - 책장·트로피·광물은 배경(room_bg.png)에 이미 그려져 있다. 지금은 진열할 실제 수집품이 없다
+// - 획득·잠금 규칙이 정해지면 보유 수집품을 이 형태로 넘겨서 책장 위에 얹는다
+//   { id, name, asset }  asset: LOBBY_ASSETS 키 (이미지 require는 assets.js에서만)
+export const SHELF_ITEMS = [];
 
-const TILE_PREFIX = "tile:";
-
-// "tile:gold" → "gold", 타일이 아니면 null
-export function tileNameOf(icon) {
-  return typeof icon === "string" && icon.startsWith(TILE_PREFIX) ? icon.slice(TILE_PREFIX.length) : null;
-}
+export const COLLECTIBLES_COMING_SOON = "수집품은 준비 중이에요";

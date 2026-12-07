@@ -1,22 +1,12 @@
-import { PIXEL_ICONS } from "../pixelArt";
-import { SHELF_ROWS, tileNameOf } from "../collectibles";
+import { SHELF_ITEMS } from "../collectibles";
+import { LOBBY_LAYOUT } from "../layout";
 
-describe("진열장 장식", () => {
-  test("tile: 접두사를 타일 이름으로 바꾼다", () => {
-    expect(tileNameOf("tile:gold")).toBe("gold");
-    expect(tileNameOf("gem")).toBeNull();
+describe("수집품 진열장", () => {
+  test("획득 규칙이 없어서 진열할 수집품은 아직 없다", () => {
+    expect(SHELF_ITEMS).toEqual([]);
   });
 
-  test("모든 아이콘이 픽셀 아이콘 또는 기존 타일이다", () => {
-    for (const item of SHELF_ROWS.flat()) {
-      const tile = tileNameOf(item.icon);
-      if (tile) expect(["gold", "stone", "grass"]).toContain(tile);
-      else expect(PIXEL_ICONS[item.icon]).toBeDefined();
-    }
-  });
-
-  test("id가 겹치지 않는다", () => {
-    const ids = SHELF_ROWS.flat().map((i) => i.id);
-    expect(new Set(ids).size).toBe(ids.length);
+  test("클릭 영역은 책장 위치(400, 285, 280×330)", () => {
+    expect(LOBBY_LAYOUT.shelf).toEqual({ x: 400, y: 285, width: 280, height: 330 });
   });
 });

@@ -36,7 +36,7 @@ const s = StyleSheet.create({
 		zIndex: 300,
 		paddingVertical: 12,
 		paddingHorizontal: 22,
-		backgroundColor: L.statusBg,
+		backgroundColor: L.toastBg,
 		borderWidth: 3,
 		borderColor: C.gold,
 	},
