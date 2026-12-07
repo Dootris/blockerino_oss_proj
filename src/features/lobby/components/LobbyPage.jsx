@@ -70,21 +70,18 @@ export default function LobbyPage() {
 					<CharacterDisplay character={character} pixel={10} onPress={() => setCharacterOpen(true)} />
 				</View>
 
-				<View style={s.statusArea} pointerEvents="box-none">
-					<LobbyStatusBar
-						maxDepth={maxDepth}
-						dateLabel={formatShortDateLabel(toDateKey(Date.now()))}
-						remainingTodos={remainingTodos}
-					/>
-				</View>
+				<LobbyStatusBar
+					maxDepth={maxDepth}
+					dateLabel={formatShortDateLabel(toDateKey(Date.now()))}
+					remainingTodos={remainingTodos}
+					onOpenSettings={openSettings}
+				/>
 
-				<View style={s.sidebarArea} pointerEvents="box-none">
-					<LobbySidebar
-						active={SidebarItem.LOBBY}
-						badges={{ [SidebarItem.TODO]: remainingTodos }}
-						onSelect={handleSidebar}
-					/>
-				</View>
+				<LobbySidebar
+					active={SidebarItem.LOBBY}
+					badges={{ [SidebarItem.TODO]: remainingTodos }}
+					onSelect={handleSidebar}
+				/>
 
 				<View style={s.actionsArea} pointerEvents="box-none">
 					<LobbyActions onGamePlay={() => setModeOpen(true)} onTodo={openTodo} />
@@ -115,7 +112,5 @@ const s = StyleSheet.create({
 	screen: { flex: 1, width: "100%", height: "100%", overflow: "hidden", backgroundColor: L.letterbox },
 	canvas: { position: "absolute", width: CANVAS_WIDTH, height: CANVAS_HEIGHT, overflow: "hidden" },
 	center: { alignItems: "center", justifyContent: "flex-end" },
-	statusArea: { position: "absolute", left: 16, right: 16, top: 12 },
-	sidebarArea: { position: "absolute", left: 22, top: 250 },
 	actionsArea: { position: "absolute", left: 447, right: 337, top: 690 },
 });
