@@ -103,6 +103,23 @@ export const PageType = {
 // 가로 배치 순서 (하단 탭바 순서와 같다)
 export const PAGES = [PageType.GAME, PageType.TODO, PageType.SHOP];
 
+// ── 최상위 화면 (메인 로비 / 페이지) ───────────────────────────
+// 앱은 메인 로비로 시작한다. PAGES면 위의 게임·TODO·상점 페이지가 보인다.
+// 오버레이(AppState 스택)는 어느 쪽이든 그 위에 그린다.
+export const RootScreenType = {
+	LOBBY: 'lobby',
+	PAGES: 'pages',
+};
+
+const rootScreenAtom = atom(RootScreenType.LOBBY);
+
+export function useRootScreen() {
+	const [ rootScreen, setRootScreen ] = useAtom(rootScreenAtom);
+	const goLobby = () => setRootScreen(RootScreenType.LOBBY);
+	const goPages = () => setRootScreen(RootScreenType.PAGES);
+	return { rootScreen, goLobby, goPages };
+}
+
 const pageAtom = atom(PageType.TODO);
 // 진행 중인 게임 모드. null이면 게임 페이지에 시작 패널이 보인다
 const activeGameAtom = atom(null);
@@ -114,6 +131,7 @@ export function usePages() {
 	const [ gameMode, setGameMode ] = useAtom(activeGameAtom);
 	const [ gameSession, setGameSession ] = useAtom(gameSessionAtom);
 	const setAppStateAtom = useSetAtom(appStateAtom);
+	const setRootScreen = useSetAtom(rootScreenAtom);
 
 	// 겹친 화면(설정·기록 등)을 모두 닫고 페이지만 남김
 	const closeOverlays = () => setAppStateAtom(new AppState(MenuStateType.MENU));
@@ -126,11 +144,13 @@ export function usePages() {
 		setPage(PageType.GAME);
 	};
 
-	// 게임 그만두기: 판을 끝내고(다음엔 시작 패널) TODO 페이지로 이동
+	// 게임 그만두기: 판을 끝내고(다음엔 시작 패널) 메인 로비로 돌아감
+	// 페이지는 TODO로 맞춰 둔다 (다음에 페이지로 들어올 때 빈 게임 페이지가 보이지 않게)
 	const quitGame = () => {
 		setGameMode(null);
 		closeOverlays();
 		setPage(PageType.TODO);
+		setRootScreen(RootScreenType.LOBBY);
 	};
 
 	return { page, setPage, gameMode, gameSession, startGame, quitGame };
