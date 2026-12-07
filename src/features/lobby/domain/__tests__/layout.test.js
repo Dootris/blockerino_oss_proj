@@ -1,0 +1,59 @@
+import { CANVAS_HEIGHT, CANVAS_WIDTH, LOBBY_LAYOUT, stageScale } from "../layout";
+
+describe("로비 캔버스 스케일", () => {
+  test("캔버스와 같은 크기면 배율 1, 레터박스 없음", () => {
+    expect(stageScale(CANVAS_WIDTH, CANVAS_HEIGHT)).toEqual({
+      scale: 1,
+      width: CANVAS_WIDTH,
+      height: CANVAS_HEIGHT,
+      left: 0,
+      top: 0,
+    });
+  });
+
+  test("가로가 남는 화면이면 높이에 맞추고 좌우 레터박스", () => {
+    const s = stageScale(2000, 941 / 2);
+    expect(s.scale).toBeCloseTo(0.5);
+    expect(s.height).toBeCloseTo(941 / 2);
+    expect(s.left).toBeCloseTo((2000 - 836) / 2);
+    expect(s.top).toBeCloseTo(0);
+  });
+
+  test("세로가 남는 화면이면 폭에 맞추고 위아래 레터박스", () => {
+    const s = stageScale(836, 1000);
+    expect(s.scale).toBeCloseTo(0.5);
+    expect(s.left).toBeCloseTo(0);
+    expect(s.top).toBeCloseTo((1000 - 470.5) / 2);
+  });
+
+  test("크기를 아직 모르면 배율 1", () => {
+    expect(stageScale(0, 0).scale).toBe(1);
+  });
+});
+
+describe("좌표표", () => {
+  const boxes = [
+    LOBBY_LAYOUT.logo,
+    ...LOBBY_LAYOUT.status,
+    LOBBY_LAYOUT.settingsButton,
+    ...LOBBY_LAYOUT.sidebar,
+    LOBBY_LAYOUT.character,
+    LOBBY_LAYOUT.shelf,
+    LOBBY_LAYOUT.playButton,
+    LOBBY_LAYOUT.todoButton,
+  ];
+
+  test("모든 요소가 캔버스 안에 있다", () => {
+    for (const b of boxes) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.y).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(CANVAS_WIDTH);
+      expect(b.y + b.height).toBeLessThanOrEqual(CANVAS_HEIGHT);
+    }
+  });
+
+  test("사이드바 버튼 간격은 95", () => {
+    const ys = LOBBY_LAYOUT.sidebar.map((b) => b.y);
+    expect(ys.slice(1).map((y, i) => y - ys[i])).toEqual([95, 95, 95]);
+  });
+});

@@ -96,6 +96,7 @@ export const lobbyColors = {
     backdrop: "rgba(0, 0, 0, 0.6)",
     shadow: "rgba(0, 0, 0, 0.35)",
     disabled: "#5A5060",
+    letterbox: "#1A0F0A", // 로비 캔버스 바깥 (배경과 어울리는 어두운 갈색)
     // 고양이 (임시 픽셀 캐릭터)
     catOutline: "#2A1C14",
     catOrange: "#E8873A",

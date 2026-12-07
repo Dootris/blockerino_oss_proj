@@ -1,46 +1,36 @@
 // src/features/lobby/assets.js
-// 로비 그래픽 에셋 매핑 (LOBBY_ASSETS)
-// - 지금은 실제 픽셀아트 png가 없어서 전부 null → 각 컴포넌트가 View 블록/픽셀 격자로 임시 표현을 그린다
-// - png가 생기면 해당 키에 require만 넣으면 그 레이어/아이콘이 이미지로 바뀐다. 예:
-//     wall: require("../../../assets/images/lobby/wall.png"),
-// - 권장 크기는 1920x1080 기준 화면에서 차지하는 크기 (픽셀아트는 정수배로 키우므로 1/2, 1/4로 그려도 됨)
+// 로비 그래픽 에셋 (LOBBY_ASSETS): 경로는 여기서만 require하고, 컴포넌트는 키로만 참조한다
+// - 원본: assets/images/lobby/ (픽셀아트 png, 크기는 주석)
+// - 버튼·패널 프레임에는 글자·아이콘이 없다. 글자·아이콘은 컴포넌트가 위에 얹는다
+// - 눌림 상태 이미지는 없다 (PixelImageButton이 코드로 표현)
 export const LOBBY_ASSETS = {
-	// 방 배경 레이어 (LobbyBackground). 각 레이어는 화면 비율(%) 박스에 늘려서 그린다
-	background: {
-		wall: null, // 벽 + 천장 들보 (1920x700)
-		floor: null, // 나무 바닥 (1920x390)
-		window: null, // 아치 창문 + 창밖 노을 (340x450)
-		lightBeam: null, // 창문 빛줄기 (반투명 png, 300x430)
-		rug: null, // 러그 (960x130)
-		lantern: null, // 매달린 랜턴 (64x96)
-		desk: null, // 책상 + 소품 (350x170)
-		chair: null, // 의자 (100x180)
-		bed: null, // 침대 (380x260)
-		banner: null, // 고양이 깃발 (120x260)
-		wallMap: null, // 벽에 붙은 곡괭이 지도 (170x170)
-		bookcaseRight: null, // 오른쪽 책장 (150x260)
-		crystal: null, // 매달린 수정 (40x80)
-		plant: null, // 화분·덩굴 (120x120)
-		rocks: null, // 바위 + 광석 더미 (260x200)
-		crate: null, // 나무 상자 (170x150)
+	roomBg: require("../../../assets/images/lobby/room_bg.png"), // 1672×941 방 배경 (책장·트로피·광물 포함)
+	logo: require("../../../assets/images/lobby/logo.png"), // 525×131 로고 (글자 포함)
+	statusPanel: require("../../../assets/images/lobby/status_panel.png"), // 280×64 상태 칸
+	iconButton: require("../../../assets/images/lobby/btn_icon.png"), // 72×72 정사각 버튼
+	sidebarButton: require("../../../assets/images/lobby/sidebar_btn.png"), // 240×80
+	sidebarButtonActive: require("../../../assets/images/lobby/sidebar_btn_active.png"), // 240×80 (밝은 색)
+	badge: require("../../../assets/images/lobby/badge.png"), // 32×32 빨간 배지 (빈 원)
+	playButton: require("../../../assets/images/lobby/btn_play.png"), // 460×100 보라
+	todoButton: require("../../../assets/images/lobby/btn_todo.png"), // 340×120 초록
+	modeButton: require("../../../assets/images/lobby/btn_mode.png"), // 240×80 모달 안 버튼
+	modalFrame: require("../../../assets/images/lobby/modal_frame.png"), // 640×420 (위 가운데 제목 판)
+	speechBubble: require("../../../assets/images/lobby/speech_bubble.png"), // 64×64 곡괭이 말풍선
+	cats: {
+		explorer: require("../../../assets/images/lobby/cat_explorer.png"), // 512×512
+		gray: require("../../../assets/images/lobby/cat_gray.png"),
+		black: require("../../../assets/images/lobby/cat_black.png"),
 	},
-	// 상태바·사이드바·버튼 아이콘 (LobbyIcon). 없으면 domain/pixelArt.js 격자로 그림
+	// 48×48 아이콘
 	icons: {
-		logo: null, // 곡괭이 로고 (48x48)
-		depth: null, // 산 (32x32)
-		date: null, // 달력 (32x32)
-		todo: null, // 체크 클립보드 (32x32)
-		home: null, // 집 (32x32)
-		collectibles: null, // 트로피 (32x32)
-		settings: null, // 톱니 (32x32)
-		list: null, // To-do 목록 (32x32)
-		unlimitMode: null, // 무한 (32x32)
-		stageMode: null, // 티켓 (32x32)
-		gem: null, // 보석 (32x32)
-		orb: null, // 수정구 (32x32)
+		home: require("../../../assets/images/lobby/icon_home.png"),
+		check: require("../../../assets/images/lobby/icon_check.png"),
+		trophy: require("../../../assets/images/lobby/icon_trophy.png"),
+		slider: require("../../../assets/images/lobby/icon_slider.png"), // 설정 (톱니 아이콘이 없어서 대신 사용)
+		mountain: require("../../../assets/images/lobby/icon_mountain.png"),
+		calendar: require("../../../assets/images/lobby/icon_calendar.png"),
+		pickaxe: require("../../../assets/images/lobby/icon_pickaxe.png"),
+		infinity: require("../../../assets/images/lobby/icon_infinity.png"),
+		ticket: require("../../../assets/images/lobby/icon_ticket.png"),
 	},
-	// 수집품 진열장 선반 (CollectibleShelf, 240x360)
-	shelf: null,
-	// 캐릭터 말풍선 (CharacterDisplay, 64x64)
-	speechBubble: null,
 };
