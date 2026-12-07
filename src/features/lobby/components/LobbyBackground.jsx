@@ -371,5 +371,5 @@ const s = StyleSheet.create({
 	crateSlat: { height: 6, backgroundColor: L.beamDark },
 	crateOre: { position: "absolute", left: "30%", top: 0, width: "40%", height: "34%" },
 	rocks: { flexDirection: "row", flexWrap: "wrap-reverse", alignContent: "flex-start", overflow: "hidden" },
-	rockTile: { width: 40, height: 40 },
+	rockTile: { width: 56, height: 56 },
 });

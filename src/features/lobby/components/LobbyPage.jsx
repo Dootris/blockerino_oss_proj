@@ -3,21 +3,49 @@
 // - 넓은 화면(PC 가로): 상단 상태바 / 왼쪽 사이드바 / 가운데 캐릭터 / 아래 버튼
 // - 좁은 화면(900px 미만): 위에서 아래로 쌓는다 (사이드바는 가로줄, 버튼은 세로)
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useLobbyNavigation } from "@/src/state/useLobby";
+import { useLobbyMaxDepth, useLobbyNavigation, useRemainingTodos } from "@/src/state/useLobby";
+import { formatShortDateLabel, toDateKey } from "@/src/shared/utils/date";
 import { pixelColors as C } from "@/src/shared/utils/Color";
 import { useLobbyLayout } from "../useLobbyLayout";
 import LobbyBackground from "./LobbyBackground";
+import LobbySidebar, { SidebarItem } from "./LobbySidebar";
+import LobbyStatusBar from "./LobbyStatusBar";
+import LobbyToast, { useLobbyToast } from "./LobbyToast";
 
 export default function LobbyPage() {
 	const { compact } = useLobbyLayout();
-	const { openTodo, startUnlimitMode } = useLobbyNavigation();
+	const { openTodo, startUnlimitMode, openSettings } = useLobbyNavigation();
+	const maxDepth = useLobbyMaxDepth();
+	const remainingTodos = useRemainingTodos();
+	const [ toast, showToast ] = useLobbyToast();
+
+	const handleSidebar = (key) => {
+		if (key === SidebarItem.TODO) openTodo();
+		else if (key === SidebarItem.COLLECTIBLES) showToast("수집품은 준비 중이에요");
+		else if (key === SidebarItem.SETTINGS) openSettings();
+		// 로비: 이미 로비라서 아무것도 하지 않음
+	};
 
 	return (
 		<View style={s.screen}>
 			<LobbyBackground />
 
 			<View style={s.ui} pointerEvents="box-none">
-				<View style={[s.body, compact && s.bodyCompact]} pointerEvents="box-none" />
+				<LobbyStatusBar
+					maxDepth={maxDepth}
+					dateLabel={formatShortDateLabel(toDateKey(Date.now()))}
+					remainingTodos={remainingTodos}
+					compact={compact}
+				/>
+
+				<View style={[s.body, compact && s.bodyCompact]} pointerEvents="box-none">
+					<LobbySidebar
+						active={SidebarItem.LOBBY}
+						badges={{ [SidebarItem.TODO]: remainingTodos }}
+						onSelect={handleSidebar}
+						compact={compact}
+					/>
+				</View>
 
 				<View style={[s.actions, compact && s.actionsCompact]} pointerEvents="box-none">
 					<Pressable style={s.button} onPress={startUnlimitMode} accessibilityRole="button">
@@ -28,6 +56,8 @@ export default function LobbyPage() {
 					</Pressable>
 				</View>
 			</View>
+
+			<LobbyToast toast={toast} />
 		</View>
 	);
 }

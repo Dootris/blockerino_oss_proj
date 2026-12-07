@@ -57,3 +57,9 @@ export function formatDateLabel(key) {
   const [, m, d] = key.split("-").map(Number);
   return `${m}월 ${d}일 (${WEEKDAYS_KO[weekdayOf(key)]})`;
 }
+
+// 날짜 키 → "12.07 (월)" (로비 상태바)
+export function formatShortDateLabel(key) {
+  const [, m, d] = key.split("-").map(Number);
+  return `${pad2(m)}.${pad2(d)} (${WEEKDAYS_KO[weekdayOf(key)]})`;
+}
