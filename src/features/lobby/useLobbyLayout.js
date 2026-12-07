@@ -8,6 +8,6 @@ export function useLobbyLayout() {
 	const { width, height } = useWindowDimensions();
 	const compact = width < COMPACT_MAX_WIDTH;
 	// 픽셀 스프라이트 1칸 크기: 화면 높이에 맞춰 정수배로 (픽셀이 고르게 보이도록)
-	const pixel = Math.max(4, Math.min(9, Math.round(Math.min(height, width * 0.6) / 110)));
+	const pixel = Math.max(4, Math.min(11, Math.round(Math.min(height, width * 0.6) / 80)));
 	return { width, height, compact, pixel };
 }

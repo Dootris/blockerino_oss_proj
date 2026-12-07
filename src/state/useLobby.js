@@ -3,9 +3,12 @@
 // - 최상위 화면(LOBBY / PAGES) atom은 quitGame과 같이 쓰므로 useAppState.js에 있다
 // - 여기서는 로비 버튼이 부르는 이동 함수, 상태바 값, 선택 캐릭터를 둔다
 import { useEffect, useState } from "react";
-import { atom, useAtomValue } from "jotai";
+import { atom, useAtom, useAtomValue } from "jotai";
 import { loadTodos } from "@/src/infrastructure/todoStorage";
+import { loadLobbyCharacter, saveLobbyCharacter } from "@/src/infrastructure/lobbyStorage";
 import { countRemainingTodos } from "@/src/features/lobby/domain/lobbyStatus";
+import { findCharacter, normalizeCharacterId } from "@/src/features/lobby/domain/characters";
+import { persistedAtom } from "./persistedAtom";
 import { toDateKey } from "@/src/shared/utils/date";
 import {
 	GameModeType,
@@ -67,4 +70,20 @@ export function useRemainingTodos() {
 		};
 	}, []);
 	return count;
+}
+
+// ── 선택 캐릭터 ─────────────────────────────────────────────
+
+// 선택한 캐릭터 id. 불러오기 전에는 null, 쓰면 LOBBY_CHARACTER에 저장된다
+export const selectedCharacterIdAtom = persistedAtom(
+	loadLobbyCharacter,
+	normalizeCharacterId,
+	saveLobbyCharacter,
+	"로비 캐릭터"
+);
+
+// [ 선택한 캐릭터(불러오기 전엔 null), 캐릭터 id로 바꾸기 ]
+export function useSelectedCharacter() {
+	const [ id, setId ] = useAtom(selectedCharacterIdAtom);
+	return [ id == null ? null : findCharacter(id), setId ];
 }

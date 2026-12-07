@@ -4,10 +4,13 @@
 // - 좁은 화면(900px 미만): 위에서 아래로 쌓는다 (사이드바는 가로줄, 버튼은 세로)
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useLobbyMaxDepth, useLobbyNavigation, useRemainingTodos } from "@/src/state/useLobby";
+import { useLobbyMaxDepth, useLobbyNavigation, useRemainingTodos, useSelectedCharacter } from "@/src/state/useLobby";
 import { formatShortDateLabel, toDateKey } from "@/src/shared/utils/date";
 import { pixelColors as C } from "@/src/shared/utils/Color";
 import { useLobbyLayout } from "../useLobbyLayout";
+import { CHARACTERS } from "../domain/characters";
+import CharacterDisplay from "./CharacterDisplay";
+import CharacterSelectModal from "./CharacterSelectModal";
 import LobbyActions from "./LobbyActions";
 import LobbyBackground from "./LobbyBackground";
 import LobbySidebar, { SidebarItem } from "./LobbySidebar";
@@ -16,12 +19,19 @@ import LobbyToast, { useLobbyToast } from "./LobbyToast";
 import ModeSelectModal from "./ModeSelectModal";
 
 export default function LobbyPage() {
-	const { compact } = useLobbyLayout();
+	const { compact, pixel } = useLobbyLayout();
 	const { openTodo, startUnlimitMode, openSettings } = useLobbyNavigation();
 	const maxDepth = useLobbyMaxDepth();
 	const remainingTodos = useRemainingTodos();
 	const [ toast, showToast ] = useLobbyToast();
 	const [ modeOpen, setModeOpen ] = useState(false);
+	const [ characterOpen, setCharacterOpen ] = useState(false);
+	const [ character, setCharacterId ] = useSelectedCharacter();
+
+	const handleSelectCharacter = (id) => {
+		setCharacterId(id);
+		setCharacterOpen(false);
+	};
 
 	const handleUnlimit = () => {
 		setModeOpen(false);
@@ -38,6 +48,11 @@ export default function LobbyPage() {
 	return (
 		<View style={s.screen}>
 			<LobbyBackground />
+
+			{/* 러그 위 가운데 캐릭터 (UI 레이어보다 뒤) */}
+			<View style={[s.characterLayer, compact && s.characterLayerCompact]} pointerEvents="box-none">
+				<CharacterDisplay character={character} pixel={pixel} onPress={() => setCharacterOpen(true)} />
+			</View>
 
 			<View style={s.ui} pointerEvents="box-none">
 				<LobbyStatusBar
@@ -68,6 +83,14 @@ export default function LobbyPage() {
 				onSelectStageMode={() => showToast("스테이지 모드는 준비 중이에요")}
 			/>
 
+			<CharacterSelectModal
+				visible={characterOpen}
+				characters={CHARACTERS}
+				selectedId={character?.id}
+				onSelect={handleSelectCharacter}
+				onClose={() => setCharacterOpen(false)}
+			/>
+
 			<LobbyToast toast={toast} />
 		</View>
 	);
@@ -78,6 +101,8 @@ const s = StyleSheet.create({
 	ui: { ...StyleSheet.absoluteFillObject, padding: 14, gap: 12 },
 	body: { flex: 1, flexDirection: "row", gap: 16 },
 	bodyCompact: { flexDirection: "column", gap: 10 },
+	characterLayer: { position: "absolute", left: 0, right: 0, bottom: "22%", alignItems: "center" },
+	characterLayerCompact: { bottom: 160 },
 	actions: { paddingBottom: "2%" },
 	actionsCompact: { paddingBottom: 0 },
 });
