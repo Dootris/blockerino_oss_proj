@@ -52,6 +52,11 @@ describe("좌표표", () => {
     }
   });
 
+  test("게임 플레이·To-do 버튼은 세로 중심이 같다 (가로로 나란히)", () => {
+    const centerY = (b) => b.y + b.height / 2;
+    expect(centerY(LOBBY_LAYOUT.playButton)).toBe(centerY(LOBBY_LAYOUT.todoButton));
+  });
+
   test("사이드바 버튼 간격은 95", () => {
     const ys = LOBBY_LAYOUT.sidebar.map((b) => b.y);
     expect(ys.slice(1).map((y, i) => y - ys[i])).toEqual([95, 95, 95]);

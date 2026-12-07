@@ -40,9 +40,11 @@ export const LOBBY_LAYOUT = {
   character: box(700, 385, 260, 260),
   speechBubble: box(905, 400, 76, 76),
   shelf: box(400, 285, 280, 330),
-  playButton: box(447, 668, 468, 102),
-  playInner: { iconX: 93, iconSize: 52, textCenterX: 268, fontSize: 36 },
-  todoButton: box(995, 700, 340, 120),
-  todoInner: { iconX: 75, iconSize: 54, textCenterX: 230, fontSize: 38 },
+  // 게임 플레이·To-do 버튼: 세로 중심(y 785, 러그 아래)을 맞추고, 둘을 합친 폭(410+40+300)의 가운데를 고양이 가운데(x 830)에 둔다
+  // 원본 비율(btn_play 460×100, btn_todo 340×120)을 유지해서 줄였다
+  playButton: box(455, 740, 410, 90),
+  playInner: { iconX: 81, iconSize: 46, textCenterX: 235, fontSize: 32 },
+  todoButton: box(905, 732, 300, 106),
+  todoInner: { iconX: 66, iconSize: 48, textCenterX: 203, fontSize: 34 },
   modal: { width: 640, height: 420 },
 };
