@@ -12,6 +12,13 @@ export function createRandomHand(size, maxHeight) {
 	return hand;
 }
 
+export function fitPieceHeight(piece, maxHeight) {
+	if (piece.matrix.length <= maxHeight) {
+		return piece;
+	}
+	return createRandomHand(1, maxHeight)[0];
+}
+
 export function createRandomHandWorklet(size, maxHeight) {
 	"worklet";
 	const hand = new Array(size);

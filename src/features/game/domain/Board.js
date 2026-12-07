@@ -9,6 +9,9 @@ export const START_EMPTY_ROWS = 2;
 export const MAX_TERRAIN_ROWS = 3;
 export const FALL_ANIMATION_TIME = 500;
 export const BREAK_ANIMATION_TIME = 500;
+export const STAGE_DEPTH = 12;
+export const STAGE_BANNER_TIME = 2000;
+export const COMBO_WINDOW = 3;
 
 const TERRAIN_COLORS = {
   dirt: { r: 134, g: 89, b: 55 },
@@ -332,6 +335,19 @@ export function countEmptyTopRows(board, visibleHeight) {
     }
   }
   return count;
+}
+
+export function getStage(depth) {
+  "worklet";
+  return Math.floor(depth / STAGE_DEPTH) + 1;
+}
+
+export function canPlacePiece(board, piece, visibleHeight) {
+  if (piece == null) {
+    return false;
+  }
+  const spots = createPossibleBoardSpots(board, piece, visibleHeight);
+  return spots.some((row) => row.includes(1));
 }
 
 export function forEachBoardBlock(board, each) {

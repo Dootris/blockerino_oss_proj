@@ -4,6 +4,7 @@ import Animated, { interpolateColor, runOnJS, useAnimatedReaction, useAnimatedSt
 import { MenuStateType, useAppState } from "@/src/features/state/useAppState";
 import { getHighScores } from "@/src/infrastructure/Storage";
 import { colorToHex } from "@/src/shared/utils/Color";
+import { COMBO_WINDOW, getStage } from "@/src/features/game/domain/Board";
 
 const comboBarGoodColor = colorToHex({r: 0, g: 255, b: 0});
 const comboBarBadColor = colorToHex({r: 255, g: 51, b: 51});
@@ -44,9 +45,9 @@ export function StatsGameHud({ score, combo, lastBrokenLine, hand, depth}) {
 					textShadowRadius: 10,
 					alignSelf: 'center'
 				}}>{scoreText}</Text>
-				<Text style={styles.depthText}>깊이 {depthText}m</Text>
+				<Text style={styles.depthText}>STAGE {getStage(Number(depthText))} · 깊이 {depthText}m</Text>
 			</View>
-			<ComboBar lastBrokenLine={lastBrokenLine} handSize={hand.value.length}></ComboBar>
+			<ComboBar lastBrokenLine={lastBrokenLine} handSize={COMBO_WINDOW}></ComboBar>
 		</View>
 	</>
 };

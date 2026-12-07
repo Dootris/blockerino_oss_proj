@@ -1,8 +1,9 @@
 import { DRAG_JUMP_LENGTH, GRID_BLOCK_SIZE, HAND_BLOCK_SIZE } from "@/src/features/game/domain/Board";
 import { createFilledBlockStyle } from "@/src/features/game/domain/Piece";
 import { useDraggable } from "@mgcrea/react-native-dnd";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, { runOnJS, useAnimatedStyle } from "react-native-reanimated";
+import { pixelColors as C } from "@/src/shared/utils/Color";
 
 export default function HandPieces({ hand }) {
 	const handSize = hand.value.length;
@@ -110,7 +111,12 @@ export default function HandPieces({ hand }) {
 		)
 	}
 
-	return <View style={styles.hand}>{handPieces}</View>
+		return (
+		<View style={styles.bag}>
+			<Text style={styles.bagLabel}>BAG</Text>
+			<View style={styles.hand}>{handPieces}</View>
+		</View>
+	);
 }
 
 function PieceDraggable({ children, id, createStyle, hand, ...otherProps }) {
@@ -150,18 +156,31 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 		alignItems: 'center',
 	},
+		bag: {
+		marginTop: 16,
+		width: 240,
+		height: HAND_BLOCK_SIZE * 5 + 36,
+		justifyContent: 'center',
+		alignItems: 'center',
+		alignSelf: 'center',
+		backgroundColor: C.woodMid,
+		borderWidth: 4,
+		borderColor: C.woodDark,
+		borderRadius: 6,
+	},
+	bagLabel: {
+		position: 'absolute',
+		top: 4,
+		left: 8,
+		color: C.stud,
+		fontFamily: 'Silkscreen',
+		fontSize: 11,
+	},
 	hand: {
 		justifyContent: 'center',
 		alignItems: 'center',
-		flexDirection: 'row',
-		position: 'relative',
-		marginTop: 40,
-		maxWidth: HAND_BLOCK_SIZE * 5 * 3,
-		maxHeight: HAND_BLOCK_SIZE * 5 * 2,
-		height: HAND_BLOCK_SIZE * 6,
-		flexWrap: 'wrap',
-		alignSelf: 'center',
-		flex: 1,
+		width: HAND_BLOCK_SIZE * 5,
+		height: HAND_BLOCK_SIZE * 5,
 	},
 	piece: {
 		width: HAND_BLOCK_SIZE * 5,
