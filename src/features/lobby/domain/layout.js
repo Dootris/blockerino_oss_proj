@@ -48,3 +48,10 @@ export const LOBBY_LAYOUT = {
   todoInner: { iconX: 66, iconSize: 48, textCenterX: 203, fontSize: 34 },
   modal: { width: 640, height: 420 },
 };
+
+// 캔버스를 그려도 되는지: 클라이언트에 마운트된 뒤이고 창 크기를 알 때만
+// - 웹 정적 렌더(app.json web.output "static") 때는 창 크기가 0이라 배율 1로 계산된다
+//   그 HTML과 클라이언트 첫 렌더가 달라 하이드레이션 오류(React #422)가 나므로, 그 전에는 캔버스를 그리지 않는다
+export function isStageReady(mounted, screenWidth, screenHeight) {
+  return mounted === true && screenWidth > 0 && screenHeight > 0;
+}

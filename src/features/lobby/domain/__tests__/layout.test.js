@@ -1,4 +1,4 @@
-import { CANVAS_HEIGHT, CANVAS_WIDTH, LOBBY_LAYOUT, stageScale } from "../layout";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, LOBBY_LAYOUT, isStageReady, stageScale } from "../layout";
 
 describe("로비 캔버스 스케일", () => {
   test("캔버스와 같은 크기면 배율 1, 레터박스 없음", () => {
@@ -60,5 +60,20 @@ describe("좌표표", () => {
   test("사이드바 버튼 간격은 95", () => {
     const ys = LOBBY_LAYOUT.sidebar.map((b) => b.y);
     expect(ys.slice(1).map((y, i) => y - ys[i])).toEqual([95, 95, 95]);
+  });
+});
+
+describe("캔버스를 그려도 되는지", () => {
+  test("마운트 전에는 창 크기가 있어도 그리지 않는다 (정적 렌더와 첫 렌더를 맞춤)", () => {
+    expect(isStageReady(false, 1568, 782)).toBe(false);
+  });
+
+  test("창 크기를 모르면(0) 그리지 않는다", () => {
+    expect(isStageReady(true, 0, 0)).toBe(false);
+    expect(isStageReady(true, 1568, 0)).toBe(false);
+  });
+
+  test("마운트 후 창 크기를 알면 그린다", () => {
+    expect(isStageReady(true, 1568, 782)).toBe(true);
   });
 });
