@@ -40,3 +40,24 @@ export async function loadCompletionLog() {
 export async function saveCompletionLog(log) {
     await AsyncStorage.setItem(completionLogKey, JSON.stringify(log));
 }
+
+const protectedDaysKey = "TODO_PROTECTED_DAYS";
+
+// 보호권으로 달성 인정한 날 목록(["YYYY-MM-DD"])을 불러온다. 없거나 깨져 있으면 빈 배열
+export async function loadProtectedDays() {
+    const value = await AsyncStorage.getItem(protectedDaysKey);
+    if (value == null) {
+        return [];
+    }
+    try {
+        const days = JSON.parse(value);
+        return Array.isArray(days) ? days : [];
+    } catch {
+        return [];
+    }
+}
+
+// 보호된 날 목록 전체를 덮어써서 저장한다
+export async function saveProtectedDays(days) {
+    await AsyncStorage.setItem(protectedDaysKey, JSON.stringify(days));
+}
