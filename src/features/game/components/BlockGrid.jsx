@@ -7,7 +7,8 @@ import {
 import { useDroppable } from "@mgcrea/react-native-dnd";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { Easing, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
+import Animated, { Easing, interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
+const BOARD_COLORS = ['#2B1D12', '#24242A', '#141628', '#280E0A', '#221430'];
 
 function encodeDndId(x, y) {
 	return `${x},${y}`;
@@ -159,7 +160,8 @@ export default function BlockGrid({
 	possibleBoardDropSpots,
 	draggingPiece,
 	hand,
-	visibleHeight
+	visibleHeight,
+	stageColor
 }) {
 	const blockElements = [];
 	const boardWidth = board.value[0].length;
@@ -199,6 +201,7 @@ export default function BlockGrid({
 			}
 		}
 		style.height = withTiming(GRID_BLOCK_SIZE * visibleHeight.value + 6);
+		style.backgroundColor = interpolateColor(stageColor.value, [0, 1, 2, 3, 4], BOARD_COLORS);
 		return style;
 	});
 	

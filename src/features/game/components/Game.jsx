@@ -1,15 +1,19 @@
 import { getBlockCount } from '@/src/features/game/domain/Piece';
 import { DndProvider } from '@mgcrea/react-native-dnd';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
-import Animated, { interpolateColor, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { interpolateColor, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { BREAK_ANIMATION_TIME, BoardBlockType, FALL_ANIMATION_TIME, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, START_EMPTY_ROWS, START_VISIBLE_HEIGHT, applyGravity, breakLines, clearHoverBlocks, countEmptyTopRows, createPossibleBoardSpots, digDown, emptyPossibleBoardSpots, newStartBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/src/features/game/domain/Board';
+import { BREAK_ANIMATION_TIME, COMBO_WINDOW, STAGE_BANNER_TIME, BoardBlockType, FALL_ANIMATION_TIME, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, START_EMPTY_ROWS, START_VISIBLE_HEIGHT, applyGravity, breakLines, canPlacePiece, clearHoverBlocks, countEmptyTopRows, createPossibleBoardSpots, digDown, emptyPossibleBoardSpots, getStage, newStartBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/src/features/game/domain/Board';
 import { StatsGameHud, StickyGameHud } from '@/src/features/game/components/GameHud';
 import BlockGrid from '@/src/features/game/components/BlockGrid';
-import { createRandomHand, createRandomHandWorklet } from '@/src/features/game/domain/Hand';
+import { createRandomHand, fitPieceHeight } from '@/src/features/game/domain/Hand';
 import HandPieces from '@/src/features/game/components/HandPieces';
+import StageBanner from '@/src/features/game/components/StageBanner';
+import StageBackground from '@/src/features/game/components/StageBackground';
+import NextPiece from '@/src/features/game/components/NextPiece';
+import GameOverPanel from '@/src/features/game/components/GameOverPanel';
 import { GameModeType } from '@/src/features/state/useAppState';
 import { createHighScore, updateHighScore } from '@/src/infrastructure/Storage';
 
@@ -38,6 +42,14 @@ const SPRING_CONFIG_MISSED_DRAG = {
 	reduceMotion: ReduceMotion.Never,
 }
 
+const STAGE_COLORS = [
+	'rgba(80, 52, 30, 0.5)',
+	'rgba(60, 60, 66, 0.5)',
+	'rgba(28, 30, 52, 0.5)',
+	'rgba(70, 18, 10, 0.5)',
+	'rgba(58, 28, 82, 0.5)'
+];
+
 function decodeDndId(id) {
 	"worklet";
 	const parts = id.split(",");
@@ -56,28 +68,68 @@ function runPiecePlacedHaptic() {
 export const Game = (({gameMode}) => {
 	const boardWidth = gameMode == GameModeType.Chaos ? 10 : 8;
 	const boardHeight = gameMode == GameModeType.Chaos ? 16 : 14;
-	const handSize = gameMode == GameModeType.Chaos ? 5 : 3;
 	const board = useSharedValue(newStartBoard(boardWidth, boardHeight));
 	const visibleHeight = useSharedValue(START_VISIBLE_HEIGHT);
 	const depth = useSharedValue(0);
 	const draggingPiece = useSharedValue(null);
 	const possibleBoardDropSpots = useSharedValue(JS_emptyPossibleBoardSpots(boardWidth, boardHeight));
-	const hand = useSharedValue(createRandomHand(handSize, START_EMPTY_ROWS));
+	const hand = useSharedValue(createRandomHand(1, START_EMPTY_ROWS));
+	const nextPiece = useSharedValue(createRandomHand(1, START_EMPTY_ROWS)[0]);
 	const score = useSharedValue(0);
 	const combo = useSharedValue(0);
 	// How many moves ago was the last broken line?
 	const lastBrokenLine = useSharedValue(0);
 
 	const scoreStorageId = useSharedValue(undefined);
+	const isBusy = useSharedValue(false);
+	const [bannerStage, setBannerStage] = useState(null);
+	const [gameOver, setGameOver] = useState(null);
+	const pendingStage = useRef(null);
+	const shakeX = useSharedValue(0);
+	const stageColor = useSharedValue(0);
+	const shakeStyle = useAnimatedStyle(() => {
+		return {
+			transform: [{ translateX: shakeX.value }]
+		};
+	});
 
-		const isBusy = useSharedValue(false);
+	const showStageUp = (stage) => {
+		setBannerStage(stage);
+		stageColor.value = withTiming(Math.min(stage - 1, STAGE_COLORS.length - 1), { duration: 1000 });
+		shakeX.value = withSequence(
+			withTiming(-10, { duration: 50 }),
+			withTiming(10, { duration: 50 }),
+			withTiming(-8, { duration: 50 }),
+			withTiming(8, { duration: 50 }),
+			withTiming(0, { duration: 50 })
+		);
+		setTimeout(() => {
+			setBannerStage(null);
+			finishTurn();
+		}, STAGE_BANNER_TIME);
+	};
 
-	const backgroundStyle = useAnimatedStyle(() => {
+
+	const dealNextPiece = () => {
+		const maxPieceHeight = Math.max(1, countEmptyTopRows(board.value, visibleHeight.value));
+		hand.value = [fitPieceHeight(nextPiece.value, maxPieceHeight)];
+		nextPiece.value = createRandomHand(1, maxPieceHeight)[0];
+	};
+
+	const finishTurn = () => {
+		if (!canPlacePiece(board.value, hand.value[0], visibleHeight.value)) {
+			setGameOver({ score: Math.floor(score.value), depth: depth.value });
+			return;
+		}
+		isBusy.value = false;
+	};
+
+		const backgroundStyle = useAnimatedStyle(() => {
 		return {
 			backgroundColor: interpolateColor(
-				depth.value,
-				[0, 15, 40, 80],
-				['rgba(80, 52, 30, 0.85)', 'rgba(60, 60, 66, 0.85)', 'rgba(28, 30, 52, 0.9)', 'rgba(70, 18, 10, 0.9)']
+				stageColor.value,
+				[0, 1, 2, 3, 4],
+				STAGE_COLORS
 			)
 		};
 	});
@@ -109,19 +161,30 @@ export const Game = (({gameMode}) => {
 
 		if (isFirstCheck) {
 			lastBrokenLine.value++;
-			if (lastBrokenLine.value >= handSize) {
+			if (lastBrokenLine.value >= COMBO_WINDOW) {
 				combo.value = 0;
 			}
 		}
 		if (scoreStorageId.value != undefined) {
 			updateHighScore(scoreStorageId.value, {score: score.value, date: new Date().getTime(), type: gameMode});
 		}
-		isBusy.value = false;
+		dealNextPiece();
+		if (pendingStage.current != null) {
+			showStageUp(pendingStage.current);
+			pendingStage.current = null;
+			return;
+		}
+		finishTurn();
+		
 	};
 
 	const digAfterBreak = (brokenRows, pieceBlockCount) => {
 		const newBoard = copyBoard(board.value);
+		const oldStage = getStage(depth.value);
 		depth.value += brokenRows.length;
+		if (getStage(depth.value) > oldStage) {
+			pendingStage.current = getStage(depth.value);
+		}
 		visibleHeight.value = digDown(newBoard, brokenRows, visibleHeight.value, depth.value);
 		applyGravity(newBoard, visibleHeight.value);
 		board.value = newBoard;
@@ -156,23 +219,8 @@ export const Game = (({gameMode}) => {
 			const pieceBlockCount = getBlockCount(piece);
 			score.value += pieceBlockCount;
 			
-			const newHand = [...hand.value];
-			newHand[draggingPiece.value] = null;
+			hand.value = [null];
 
-			// is hand empty?
-			let empty = true
-			for (let i = 0; i < handSize; i++) {
-				if (newHand[i] != null) {
-					empty = false;
-					break;
-				}
-			}
-			if (empty) {
-				const maxPieceHeight = Math.max(1, countEmptyTopRows(newBoard, visibleHeight.value));
-				hand.value = createRandomHandWorklet(handSize, maxPieceHeight);
-			} else {
-				hand.value = newHand;
-			}
 			board.value = newBoard;
 			isBusy.value = true;
 			runOnJS(startBreakCheck)(pieceBlockCount);
@@ -227,13 +275,22 @@ export const Game = (({gameMode}) => {
 	return (        
 		<SafeAreaView style={styles.root}>
 			<GestureHandlerRootView style={styles.root}>
-				<Animated.View style={[styles.root, backgroundStyle]}>
+				<Animated.View style={styles.root}>
+					<StageBackground stageColor={stageColor} depth={depth}></StageBackground>
+					<Animated.View style={[styles.tint, backgroundStyle]} pointerEvents="none"></Animated.View>
 					<StickyGameHud gameMode={gameMode} score={score}></StickyGameHud>
 					<DndProvider shouldDropWorklet={pieceOverlapsRectangle} springConfig={SPRING_CONFIG_MISSED_DRAG} onBegin={handleBegin} onFinalize={handleFinalize} onDragEnd={handleDragEnd} onUpdate={handleUpdate}>
 						<StatsGameHud score={score} combo={combo} lastBrokenLine={lastBrokenLine} hand={hand} depth={depth}></StatsGameHud>
-						<BlockGrid board={board} possibleBoardDropSpots={possibleBoardDropSpots} hand={hand} draggingPiece={draggingPiece} visibleHeight={visibleHeight}></BlockGrid>
+						<View style={styles.playRow}>
+							<Animated.View style={shakeStyle}>
+								<BlockGrid board={board} possibleBoardDropSpots={possibleBoardDropSpots} hand={hand} draggingPiece={draggingPiece} visibleHeight={visibleHeight} stageColor={stageColor}></BlockGrid>
+							</Animated.View>
+							<NextPiece nextPiece={nextPiece}></NextPiece>
+						</View>
 						<HandPieces hand={hand}></HandPieces>
 					</DndProvider>
+					{bannerStage != null && <StageBanner stage={bannerStage}></StageBanner>}
+					{gameOver != null && <GameOverPanel result={gameOver} gameMode={gameMode}></GameOverPanel>}
 				</Animated.View>
 			</GestureHandlerRootView>
 		</SafeAreaView>
@@ -249,6 +306,17 @@ const styles = StyleSheet.create({
 		padding: 0,
 		overflow: 'hidden',
 		backgroundColor: 'rgba(0, 0, 0, 0.4)' 
+	},
+	playRow: {
+		flexDirection: 'row',
+		alignItems: 'flex-start',
+	},
+		tint: {
+		position: 'absolute',
+		top: 0,
+		left: 0,
+		right: 0,
+		bottom: 0
 	}
 })
 
