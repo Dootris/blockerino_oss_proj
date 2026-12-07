@@ -1,6 +1,6 @@
 // src/features/pages/components/MainPages.jsx
-// 앱의 기본 화면: [게임] [TODO] [상점] 세 페이지를 가로로 나열하고 좌우 스와이프·하단 탭바로 이동
-// - 앱은 TODO 페이지로 시작한다
+// 게임·상점 화면: [게임] [상점] 두 페이지를 가로로 나열하고 좌우 스와이프·하단 탭바로 이동
+// - 탭바의 TODO 버튼은 최상위 Todo 화면(RootScreenType.TODO)으로 이동한다
 // - 가로 ScrollView + pagingEnabled (웹에서는 CSS scroll-snap으로 동작)
 // - 게임 페이지에서는 스와이프를 끈다 (블럭 드래그와 충돌). 나갈 때는 하단 탭바로만
 // - 페이지를 벗어나도 Game은 언마운트하지 않는다 (진행 중인 판 유지)
@@ -10,7 +10,6 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Game from "@/src/features/game/components/Game";
 import GameStartPanel from "@/src/features/game/components/GameStartPanel";
-import TodoScreen from "@/src/features/todo/components/TodoScreen";
 import ShopScreen from "@/src/features/shop/components/ShopScreen";
 import { MenuStateType, PAGES, PageType, useAppState, usePages, useRootScreen } from "@/src/features/state/useAppState";
 import { useEquippedSkin, useWallet } from "@/src/state/useWallet";
@@ -27,7 +26,7 @@ export default function MainPages() {
 	const openOverlay = (type) => {
 		if (!appState.containsState(type)) appendAppState(type);
 	};
-	const { goLobby } = useRootScreen();
+	const { goLobby, goTodo } = useRootScreen();
 	const headerRight = (
 		<>
 			<HeaderButton label="로비" onPress={goLobby} />
@@ -46,7 +45,7 @@ export default function MainPages() {
 	const isGame = page === PageType.GAME;
 
 	// 페이지가 바뀌면(탭바·게임 시작/종료) 그 위치로 스크롤
-	// 처음 한 번은 애니메이션 없이 TODO 위치로 맞춘 다음 보여준다
+	// 처음 한 번은 애니메이션 없이 현재 페이지 위치로 맞춘 다음 보여준다
 	// 게임 페이지로 갈 때는 애니메이션 없이 이동: 게임 페이지는 스크롤을 꺼서(웹은 overflow: hidden)
 	// 부드러운 스크롤이 중간에 멈춰 두 페이지에 걸쳐 보이는 문제가 있었다
 	useLayoutEffect(() => {
@@ -76,6 +75,12 @@ export default function MainPages() {
 
 	const pageStyle = { width: size.width, height: size.height };
 
+	// 탭바: TODO는 페이지가 아니라 Todo 화면으로 이동
+	const handleNavigate = (key) => {
+		if (key === PageType.TODO) goTodo();
+		else setPage(key);
+	};
+
 	return (
 		<View style={s.screen}>
 			<AppHeader badgeLabel="보유 골드" badgeValue={balance == null ? "-" : `${balance}G`} right={headerRight} />
@@ -103,16 +108,13 @@ export default function MainPages() {
 							)}
 						</View>
 						<View style={pageStyle}>
-							<TodoScreen />
-						</View>
-						<View style={pageStyle}>
 							<ShopScreen />
 						</View>
 					</ScrollView>
 				)}
 			</View>
 
-			<TabBar active={page} onNavigate={setPage} />
+			<TabBar active={page} onNavigate={handleNavigate} />
 		</View>
 	);
 }

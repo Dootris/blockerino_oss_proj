@@ -18,6 +18,7 @@ import LobbyPage from "@/src/features/lobby/components/LobbyPage";
 import HighScores from "@/src/features/menu/components/HighScoresMenu";
 import { PieceParticle } from "@/src/features/game/components/PieceParticle";
 import MainPages from "@/src/features/pages/components/MainPages";
+import TodoPage from "@/src/features/todo/components/TodoPage";
 import RecordScreen from "@/src/features/record/components/RecordScreen";
 
 configureReanimatedLogger({
@@ -36,6 +37,8 @@ export default function App() {
 	const [ appState, , appendAppState, popAppState ] = useAppState();
 	const { rootScreen } = useRootScreen();
 	const isLobby = rootScreen === RootScreenType.LOBBY;
+	const isTodo = rootScreen === RootScreenType.TODO;
+	const isPages = rootScreen === RootScreenType.PAGES;
 
 	if (!loaded) return null;
 
@@ -46,11 +49,11 @@ export default function App() {
 				<PieceParticle key={`particle${i}`} />
 			))}
 
-			{/* 페이지: 게임 / TODO / 상점. 로비가 떠 있어도 언마운트하지 않는다 (진행 중인 판·투두 상태 유지) */}
+			{/* 페이지: 게임 / 상점. 로비·Todo가 떠 있어도 언마운트하지 않는다 (진행 중인 판 유지) */}
 			<View
 				style={styles.fullScreen}
-				pointerEvents={isLobby ? "none" : "auto"}
-				aria-hidden={isLobby}
+				pointerEvents={isPages ? "auto" : "none"}
+				aria-hidden={!isPages}
 			>
 				<MainPages />
 			</View>
@@ -59,6 +62,13 @@ export default function App() {
 			{ isLobby && (
 				<View style={styles.lobby}>
 					<LobbyPage />
+				</View>
+			) }
+
+			{/* 최상위 화면이 TODO면 Todo 화면(할 일·캘린더·트래킹)을 페이지 위에 그린다. 보일 때마다 새로 마운트 */}
+			{ isTodo && (
+				<View style={styles.lobby}>
+					<TodoPage />
 				</View>
 			) }
 

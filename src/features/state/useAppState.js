@@ -90,8 +90,9 @@ export function useSetAppState() {
 	return createAppStateFunctions(setState);
 }
 
-// ── 페이지 전환 (게임 / TODO / 상점) ─────────────────────────────
-// 앱은 TODO 페이지로 시작하고, 세 페이지를 가로로 나열해 스와이프·하단 탭바로 오간다.
+// ── 페이지 전환 (게임 / 상점) ─────────────────────────────
+// 두 페이지를 가로로 나열해 스와이프·하단 탭바로 오간다.
+// TODO는 페이지가 아니라 최상위 화면(RootScreenType.TODO)이다. PageType.TODO는 탭바 버튼 키로만 쓴다.
 // 위의 AppState 스택은 기록·설정·최고 기록처럼 페이지 위에 겹치는 화면에만 쓴다 (맨 아래는 MENU = 페이지).
 
 export const PageType = {
@@ -100,14 +101,15 @@ export const PageType = {
 	SHOP: 'shop',
 };
 
-// 가로 배치 순서 (하단 탭바 순서와 같다)
-export const PAGES = [PageType.GAME, PageType.TODO, PageType.SHOP];
+// 가로 배치 순서
+export const PAGES = [PageType.GAME, PageType.SHOP];
 
-// ── 최상위 화면 (메인 로비 / 페이지) ───────────────────────────
-// 앱은 메인 로비로 시작한다. PAGES면 위의 게임·TODO·상점 페이지가 보인다.
+// ── 최상위 화면 (메인 로비 / Todo / 페이지) ───────────────────────────
+// 앱은 메인 로비로 시작한다. TODO면 Todo 화면(할 일·캘린더·트래킹), PAGES면 위의 게임·상점 페이지가 보인다.
 // 오버레이(AppState 스택)는 어느 쪽이든 그 위에 그린다.
 export const RootScreenType = {
 	LOBBY: 'lobby',
+	TODO: 'todo',
 	PAGES: 'pages',
 };
 
@@ -117,10 +119,11 @@ export function useRootScreen() {
 	const [ rootScreen, setRootScreen ] = useAtom(rootScreenAtom);
 	const goLobby = () => setRootScreen(RootScreenType.LOBBY);
 	const goPages = () => setRootScreen(RootScreenType.PAGES);
-	return { rootScreen, goLobby, goPages };
+	const goTodo = () => setRootScreen(RootScreenType.TODO);
+	return { rootScreen, goLobby, goPages, goTodo };
 }
 
-const pageAtom = atom(PageType.TODO);
+const pageAtom = atom(PageType.GAME);
 // 진행 중인 게임 모드. null이면 게임 페이지에 시작 패널이 보인다
 const activeGameAtom = atom(null);
 // 새 판을 시작할 때마다 +1 (Game을 새로 마운트하는 key)
@@ -145,11 +148,11 @@ export function usePages() {
 	};
 
 	// 게임 그만두기: 판을 끝내고(다음엔 시작 패널) 메인 로비로 돌아감
-	// 페이지는 TODO로 맞춰 둔다 (다음에 페이지로 들어올 때 빈 게임 페이지가 보이지 않게)
+	// 페이지는 게임으로 맞춰 둔다 (다음에 페이지로 들어오면 시작 패널이 보인다)
 	const quitGame = () => {
 		setGameMode(null);
 		closeOverlays();
-		setPage(PageType.TODO);
+		setPage(PageType.GAME);
 		setRootScreen(RootScreenType.LOBBY);
 	};
 

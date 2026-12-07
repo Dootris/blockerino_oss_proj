@@ -46,6 +46,27 @@ export const lobbyColors = {
     selectedGlow: "rgba(255, 220, 140, 0.35)", // 캐릭터 선택 카드 강조
 }
 
+// Todo 화면 전용 색 (양피지 패널 위 글자·테두리. 패널·줄·막대는 View로 그린다)
+export const todoColors = {
+    frame: "#3A2414", // 패널·줄 바깥 테두리 (진한 갈색)
+    wood: "#7A4A26", // 패널 나무 테두리
+    woodLight: "#9A6236",
+    parchment: "#F3D7A6", // 패널 안쪽
+    parchmentDark: "#E6C38B", // 칸·입력창 배경
+    row: "#FBE8C6", // 할 일 줄
+    rowDone: "#E8D6B4", // 완료한 줄
+    shadow: "rgba(58, 36, 20, 0.45)", // 오프셋 그림자
+    ink: "#3B2414", // 본문 글자
+    inkSub: "#7A5A3E", // 보조 글자
+    inkFaint: "#A88A6A", // 흐린 글자 (완료·비활성)
+    accent: "#7B4F9E", // 보라 (선택·강조)
+    accentLight: "#E3D0F0",
+    today: "#D9822B", // 오늘 표시
+    danger: "#B8432F", // 마감 지남·삭제
+    good: "#3F8F2A", // 완료
+    dim: "rgba(26, 15, 10, 0.55)", // 모달 뒤 딤 (캔버스 안)
+}
+
 export function hslToRgb({ h, s, l }) {
     'worklet';
     const f = (n) => {
