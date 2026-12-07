@@ -1,7 +1,10 @@
 // src/features/todo/domain/todo.js
 // 화면/저장소 없이 동작하는 투두 순수 함수들
 // - todo: { id: string, text: string, category: string, date: "YYYY-MM-DD",
-//           done: boolean, completedAt: number | null, rewarded: boolean }
+//           done: boolean, completedAt: number | null, rewarded: boolean,
+//           memo: string, dueDate: "YYYY-MM-DD" | null, priority: "high" | "normal" | "low",
+//           size: "S" | "M" | "L", estimatedMinutes: number | null }
+//   확장 속성(memo ~ estimatedMinutes)과 기획 문서 이름 대응은 domain/fields.js
 //   category: domain/category.js의 CATEGORIES 중 하나 (기본 "미분류")
 //   date: 예정일. 이 날짜 화면에 보이고, 지나도 미완료면 오늘 화면에 "밀림"으로 같이 보인다
 //   completedAt: 완료 시각(ms). 체크 해제하면 null
@@ -11,9 +14,10 @@
 // - 현재 시각(now, ms)이나 오늘 날짜(todayKey)는 인자로 받는다
 import { addDays, diffDays, endOfDayMs, toDateKey } from "../../../shared/utils/date";
 import { DEFAULT_CATEGORY, normalizeCategory } from "./category";
+import { isDateKey, normalizeExtraFields } from "./fields";
 
-// 예정일은 오늘부터 최대 30일 뒤까지
-export const MAX_FUTURE_DAYS = 30;
+// 예정일은 오늘부터 최대 365일 뒤까지 (캘린더에서 먼 날짜도 잡을 수 있게)
+export const MAX_FUTURE_DAYS = 365;
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -27,12 +31,69 @@ export function createdAtOf(todo) {
 
 // 새 할 일을 끝에 추가. text가 공백뿐이면 원본 그대로 반환
 // date(예정일)를 안 주면 id(생성 시각)의 날짜
-export function addTodo(todos, text, id, date) {
+// fields: { category, memo, dueDate, priority, size, estimatedMinutes } (선택, 없으면 기본값)
+export function addTodo(todos, text, id, date, fields = {}) {
   const trimmed = text.trim();
   if (!trimmed) return todos;
   const created = createdAtOf({ id });
   const due = date ?? (created != null ? toDateKey(created) : null);
-  return [...todos, { id, text: trimmed, category: DEFAULT_CATEGORY, date: due, done: false, completedAt: null, rewarded: false }];
+  return [
+    ...todos,
+    {
+      id,
+      text: trimmed,
+      category: normalizeCategory(fields.category ?? DEFAULT_CATEGORY),
+      date: due,
+      done: false,
+      completedAt: null,
+      rewarded: false,
+      ...normalizeExtraFields(fields),
+    },
+  ];
+}
+
+// 할 일 추가·수정 입력값 검사. 문제가 없으면 null, 있으면 화면에 보여줄 문구
+// draft: { text, date, dueDate }, original: 수정 중인 할 일 (추가면 null)
+// - 제목은 필수
+// - 예정일: 바꿀 때만 오늘 ~ 365일 뒤 (밀린 할 일·완료한 할 일의 지난 예정일은 그대로 두면 통과)
+// - 마감일: 없거나, 예정일과 같거나 뒤
+export function validateTodoDraft(draft, todayKey, original = null) {
+  if (!draft.text || !draft.text.trim()) return "제목을 입력해 주세요";
+  if (!isDateKey(draft.date)) return "예정일을 골라 주세요";
+  const dateChanged = !original || original.date !== draft.date;
+  if (dateChanged && !isSchedulableDate(draft.date, todayKey)) return "예정일은 오늘부터 1년 안에서 골라 주세요";
+  if (draft.dueDate != null) {
+    if (!isDateKey(draft.dueDate)) return "마감일을 다시 골라 주세요";
+    if (draft.dueDate < draft.date) return "마감일은 예정일보다 앞설 수 없어요";
+  }
+  return null;
+}
+
+// 할 일 수정 (제목·메모·예정일·마감일·카테고리·우선순위·규모·예상 시간)
+// - 입력이 잘못됐으면(validateTodoDraft) 원본 그대로
+// - done / completedAt / rewarded / id는 patch에 있어도 무시한다 (날짜를 바꿔도 완료 기록은 그대로)
+// - 완료한 할 일도 수정할 수 있다 (완료한 할 일은 완료한 날짜 화면에 보이므로 목록 위치는 그대로)
+export function updateTodo(todos, id, patch, todayKey) {
+  const target = todos.find((t) => t.id === id);
+  if (!target) return todos;
+  // eslint-disable-next-line no-unused-vars
+  const { id: _id, done, completedAt, rewarded, ...rest } = patch;
+  const merged = { ...target, ...rest };
+  const draft = { text: merged.text, date: merged.date, dueDate: merged.dueDate ?? null };
+  if (validateTodoDraft(draft, todayKey, target) != null) return todos;
+  const next = {
+    ...merged,
+    text: merged.text.trim(),
+    category: normalizeCategory(merged.category),
+    ...normalizeExtraFields(merged),
+  };
+  return todos.map((t) => (t.id === id ? next : t));
+}
+
+// 밀린 할 일(예정일이 지난 미완료)을 모두 오늘로 옮김. 완료 기록은 건드리지 않는다
+export function moveOverdueToToday(todos, todayKey) {
+  if (!todos.some((t) => !t.done && t.date != null && t.date < todayKey)) return todos;
+  return todos.map((t) => (!t.done && t.date != null && t.date < todayKey ? { ...t, date: todayKey } : t));
 }
 
 // id가 같은 할 일의 done을 뒤집고 completedAt을 기록/해제
@@ -59,7 +120,7 @@ export function setTodoCategory(todos, id, category) {
   return todos.map((t) => (t.id === id ? { ...t, category: next } : t));
 }
 
-// 예정일로 고를 수 있는 날짜인지: 오늘 ~ 오늘+30일
+// 예정일로 고를 수 있는 날짜인지: 오늘 ~ 오늘+365일
 export function isSchedulableDate(dateKey, todayKey) {
   const d = diffDays(todayKey, dateKey);
   return d >= 0 && d <= MAX_FUTURE_DAYS;
@@ -131,6 +192,7 @@ export function completionTimeFor(dateKey, todayKey, now) {
 // - meta 필드는 category로 교체: 기존 데이터는 미분류
 // - date(예정일)가 없으면 만든 날짜(id), 그것도 없으면 완료한 날짜, 그것도 없으면 fallbackDate
 // - rewarded가 없으면 false
+// - 확장 속성(memo, dueDate, priority, size, estimatedMinutes)이 없으면 기본값 ("", null, "normal", "M", null)
 // - 같은 id가 여러 개면 처음 것 하나만 남김 (예전 불러오기 버그로 쌓인 중복 정리)
 export function normalizeTodos(todos, fallbackDate = null) {
   const seen = new Set();
@@ -155,6 +217,7 @@ export function normalizeTodos(todos, fallbackDate = null) {
       date,
       completedAt,
       rewarded: t.rewarded === true,
+      ...normalizeExtraFields(t),
     };
   });
 }

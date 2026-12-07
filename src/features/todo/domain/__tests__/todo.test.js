@@ -23,12 +23,12 @@ describe("예정일 추가", () => {
     expect(addTodo([], "a", String(at(5))).at(0).date).toBe("2026-12-05");
   });
 
-  test("오늘 ~ 30일 뒤까지만 고를 수 있다", () => {
+  test("오늘 ~ 365일 뒤까지만 고를 수 있다", () => {
     expect(isSchedulableDate("2026-12-04", today)).toBe(false);
     expect(isSchedulableDate(today, today)).toBe(true);
-    expect(isSchedulableDate("2027-01-04", today)).toBe(true); // +30
-    expect(isSchedulableDate("2027-01-05", today)).toBe(false); // +31
-    expect(MAX_FUTURE_DAYS).toBe(30);
+    expect(isSchedulableDate("2027-12-05", today)).toBe(true); // +365
+    expect(isSchedulableDate("2027-12-06", today)).toBe(false); // +366
+    expect(MAX_FUTURE_DAYS).toBe(365);
   });
 });
 
@@ -43,9 +43,9 @@ describe("날짜 변경", () => {
     expect(moveTodoDate(todos, "1", today, today)[0].date).toBe(today);
   });
 
-  test("과거나 30일 넘는 날짜로는 못 옮긴다", () => {
+  test("과거나 365일 넘는 날짜로는 못 옮긴다", () => {
     expect(moveTodoDate(todos, "1", "2026-12-04", today)).toBe(todos);
-    expect(moveTodoDate(todos, "1", "2027-01-05", today)).toBe(todos);
+    expect(moveTodoDate(todos, "1", "2027-12-06", today)).toBe(todos);
   });
 
   test("완료된 투두는 옮길 수 없다", () => {
