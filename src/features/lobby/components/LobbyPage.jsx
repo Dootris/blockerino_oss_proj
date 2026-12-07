@@ -83,15 +83,12 @@ export default function LobbyPage() {
 					onSelect={handleSidebar}
 				/>
 
-				<View style={s.actionsArea} pointerEvents="box-none">
-					<LobbyActions onGamePlay={() => setModeOpen(true)} onTodo={openTodo} />
-				</View>
-
-				<LobbyToast toast={toast} />
+				<LobbyActions onGamePlay={() => setModeOpen(true)} onTodo={openTodo} />
 			</View>
 
 			<ModeSelectModal
 				visible={modeOpen}
+				scale={stage.scale}
 				onClose={() => setModeOpen(false)}
 				onSelectUnlimit={handleUnlimit}
 				onSelectStageMode={() => showToast("스테이지 모드는 준비 중이에요")}
@@ -99,11 +96,15 @@ export default function LobbyPage() {
 
 			<CharacterSelectModal
 				visible={characterOpen}
+				scale={stage.scale}
 				characters={CHARACTERS}
 				selectedId={character?.id}
 				onSelect={handleSelectCharacter}
 				onClose={() => setCharacterOpen(false)}
 			/>
+
+			{/* 안내는 모달 위에도 보이도록 맨 위에 */}
+			<LobbyToast toast={toast} />
 		</View>
 	);
 }
@@ -112,5 +113,4 @@ const s = StyleSheet.create({
 	screen: { flex: 1, width: "100%", height: "100%", overflow: "hidden", backgroundColor: L.letterbox },
 	canvas: { position: "absolute", width: CANVAS_WIDTH, height: CANVAS_HEIGHT, overflow: "hidden" },
 	center: { alignItems: "center", justifyContent: "flex-end" },
-	actionsArea: { position: "absolute", left: 447, right: 337, top: 690 },
 });
