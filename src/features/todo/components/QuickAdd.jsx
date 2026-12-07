@@ -7,7 +7,8 @@ import { todoColors as T } from "@/src/shared/utils/Color";
 import { formatShortDateLabel } from "@/src/shared/utils/date";
 import { Btn, ui } from "./TodoUi";
 
-export default function QuickAdd({ dateKey, onAdd, disabled = false }) {
+// placeholder: 좁은 자리용으로 바꿀 수 있다 (기본은 추가될 날짜까지 보여줌)
+export default function QuickAdd({ dateKey, onAdd, disabled = false, placeholder }) {
   const [ draft, setDraft ] = useState("");
   const submit = () => {
     const text = draft.trim();
@@ -23,7 +24,7 @@ export default function QuickAdd({ dateKey, onAdd, disabled = false }) {
         onChangeText={setDraft}
         onSubmitEditing={submit}
         editable={!disabled}
-        placeholder={`할 일 입력 후 Enter · ${formatShortDateLabel(dateKey)}에 추가`}
+        placeholder={placeholder ?? `할 일 입력 후 Enter · ${formatShortDateLabel(dateKey)}에 추가`}
         placeholderTextColor={T.inkFaint}
         returnKeyType="done"
         blurOnSubmit={false}

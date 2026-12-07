@@ -22,6 +22,7 @@ import LobbyToast, { useLobbyToast } from "@/src/features/lobby/components/Lobby
 import { COLLECTIBLES_COMING_SOON } from "@/src/features/lobby/domain/collectibles";
 import { countRemainingTodos } from "@/src/features/lobby/domain/lobbyStatus";
 import { TODO_LAYOUT, TodoTab } from "../domain/layout";
+import CalendarTab from "./CalendarTab";
 import RowMenu from "./RowMenu";
 import TaskModal from "./TaskModal";
 import TaskTab from "./TaskTab";
@@ -140,6 +141,19 @@ export default function TodoPage() {
               todayKey={todayKey}
               ready={ready}
               shield={shield}
+              onToggle={handleToggle}
+              onMore={(todo, access) => setMenu({ todo, perms: access.perms })}
+              onAdd={handleAdd}
+              onOpenAdd={openAdd}
+              onMoveToToday={(todo) => actions.moveToToday(todo.id)}
+              onMoveAllToToday={actions.moveAllOverdue}
+            />
+          )}
+          {tab === TodoTab.CALENDAR && (
+            <CalendarTab
+              todos={list}
+              todayKey={todayKey}
+              ready={ready}
               onToggle={handleToggle}
               onMore={(todo, access) => setMenu({ todo, perms: access.perms })}
               onAdd={handleAdd}
