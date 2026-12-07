@@ -38,6 +38,14 @@ export const categoryColors = {
     "미분류": "#7A6B85",
 }
 
+// 메인 로비 전용 색 (그림은 에셋 png, 여기는 코드로 그리는 부분만)
+export const lobbyColors = {
+    letterbox: "#1A0F0A", // 로비 캔버스 바깥 (배경과 어울리는 어두운 갈색)
+    backdrop: "rgba(0, 0, 0, 0.6)", // 모달 뒤 딤
+    toastBg: "rgba(42, 28, 20, 0.92)", // 준비 중 안내
+    selectedGlow: "rgba(255, 220, 140, 0.35)", // 캐릭터 선택 카드 강조
+}
+
 export function hslToRgb({ h, s, l }) {
     'worklet';
     const f = (n) => {

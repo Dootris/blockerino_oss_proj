@@ -12,7 +12,7 @@ import Game from "@/src/features/game/components/Game";
 import GameStartPanel from "@/src/features/game/components/GameStartPanel";
 import TodoScreen from "@/src/features/todo/components/TodoScreen";
 import ShopScreen from "@/src/features/shop/components/ShopScreen";
-import { MenuStateType, PAGES, PageType, useAppState, usePages } from "@/src/features/state/useAppState";
+import { MenuStateType, PAGES, PageType, useAppState, usePages, useRootScreen } from "@/src/features/state/useAppState";
 import { useEquippedSkin, useWallet } from "@/src/state/useWallet";
 import { AppHeader, SurfaceStrip, TabBar } from "@/src/shared/components/PixelLayout";
 import { pixelColors as C } from "@/src/shared/utils/Color";
@@ -27,8 +27,10 @@ export default function MainPages() {
 	const openOverlay = (type) => {
 		if (!appState.containsState(type)) appendAppState(type);
 	};
+	const { goLobby } = useRootScreen();
 	const headerRight = (
 		<>
+			<HeaderButton label="로비" onPress={goLobby} />
 			<HeaderButton label="기록" onPress={() => openOverlay(MenuStateType.RECORD)} />
 			<HeaderButton label="설정" onPress={() => openOverlay(MenuStateType.OPTIONS)} />
 		</>
