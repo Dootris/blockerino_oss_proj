@@ -49,20 +49,23 @@ export default function TaskList({
       {top}
       {overdue.length > 0 && (
         <View style={s.overdueBox}>
-          <Pressable
-            style={s.foldHeader}
-            onPress={() => setOverdueOpen((v) => !v)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: overdueOpen }}
-            accessibilityLabel={`밀린 할 일 ${overdue.length}개`}
-          >
-            <Text style={s.foldText}>
-              밀린 할 일 {overdue.length}개 {overdueOpen ? "▾" : "▸"}
-            </Text>
+          {/* 접기 버튼과 "모두 오늘로"는 형제로 둔다 (버튼 안에 버튼을 넣으면 웹에서 DOM 경고) */}
+          <View style={s.foldHeader}>
+            <Pressable
+              style={s.foldToggle}
+              onPress={() => setOverdueOpen((v) => !v)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: overdueOpen }}
+              accessibilityLabel={`밀린 할 일 ${overdue.length}개`}
+            >
+              <Text style={s.foldText}>
+                밀린 할 일 {overdue.length}개 {overdueOpen ? "▾" : "▸"}
+              </Text>
+            </Pressable>
             {overdueOpen && onMoveAllToToday && (
               <Btn label="모두 오늘로" onPress={onMoveAllToToday} style={s.smallBtn} />
             )}
-          </Pressable>
+          </View>
           {overdueOpen &&
             overdue.map((todo) =>
               renderRow(todo, onMoveToToday && <Btn label="오늘로" onPress={() => onMoveToToday(todo)} style={s.smallBtn} />)
@@ -80,6 +83,7 @@ const s = StyleSheet.create({
   content: { gap: 10, paddingBottom: 8, paddingRight: 6 },
   overdueBox: { gap: 8, padding: 8, borderWidth: 3, borderColor: T.frame, borderStyle: "dashed", backgroundColor: T.parchmentDark },
   foldHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48, paddingHorizontal: 6 },
+  foldToggle: { flex: 1, minHeight: 48, justifyContent: "center" },
   foldText: { fontSize: FONT.body, fontWeight: "900", color: T.danger },
   smallBtn: { minHeight: 40, paddingHorizontal: 10 },
   empty: { marginTop: 60 },
