@@ -10,7 +10,7 @@ import { useAtomValue } from "jotai";
 import { useRootScreen } from "@/src/features/state/useAppState";
 import { useLobbyMaxDepth, useLobbyNavigation } from "@/src/state/useLobby";
 import { useTodoActions, useTodoEventLog, useTodos, useTodosReady } from "@/src/state/useTodos";
-import { completionLogAtom, protectedDaysAtom } from "@/src/state/useGameLink";
+import { completionLogAtom, protectedDaysAtom, useGameLink } from "@/src/state/useGameLink";
 import { inventoryAtom } from "@/src/state/useWallet";
 import { canUseShield } from "@/src/features/shop/domain/items";
 import { formatShortDateLabel, toDateKey } from "@/src/shared/utils/date";
@@ -27,6 +27,7 @@ import RowMenu from "./RowMenu";
 import TaskModal from "./TaskModal";
 import TaskTab from "./TaskTab";
 import TodoTabs from "./TodoTabs";
+import TrackingTab from "./TrackingTab";
 import { Panel } from "./TodoUi";
 
 const EMPTY = [];
@@ -50,6 +51,7 @@ export default function TodoPage() {
   const completionLog = useAtomValue(completionLogAtom);
   const inventory = useAtomValue(inventoryAtom);
   const protectedDays = useAtomValue(protectedDaysAtom);
+  const { currentStreak, bestStreak } = useGameLink();
 
   const list = todos ?? EMPTY;
   const events = eventLog?.events ?? EMPTY;
@@ -160,6 +162,15 @@ export default function TodoPage() {
               onOpenAdd={openAdd}
               onMoveToToday={(todo) => actions.moveToToday(todo.id)}
               onMoveAllToToday={actions.moveAllOverdue}
+            />
+          )}
+          {tab === TodoTab.TRACKING && (
+            <TrackingTab
+              todos={list}
+              eventLog={eventLog}
+              completionLog={completionLog}
+              streak={{ currentStreak, bestStreak }}
+              todayKey={todayKey}
             />
           )}
         </View>
