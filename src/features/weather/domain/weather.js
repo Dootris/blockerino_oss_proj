@@ -44,3 +44,39 @@ export function parseWeatherOverride(search) {
   const type = value?.trim().toLowerCase();
   return WEATHER_TYPES.includes(type) ? type : null;
 }
+
+// ── 캐시 (LOBBY_WEATHER) ─────────────────────────────────────
+// { fetchedAt, lat, lon, weatherCode, windKmh }: 조회한 원본 값을 저장하고, 배경 종류는 그릴 때 계산한다
+
+// 이 시간 안에 조회한 값이 있으면 API를 다시 부르지 않는다
+export const WEATHER_CACHE_MS = 30 * 60 * 1000;
+// 조회에 실패하면 이 시간 동안은 다시 시도하지 않는다 (오프라인에서 계속 부르지 않게)
+export const WEATHER_RETRY_MS = 5 * 60 * 1000;
+
+// 위치를 모를 때 쓰는 좌표 (포항)
+export const POHANG = { lat: 36.02, lon: 129.34 };
+
+// 좌표는 소수점 2자리(약 1km)로 반올림해서 쓰고 저장한다
+export const roundCoord = (n) => Math.round(n * 100) / 100;
+
+// 저장된 값이 없거나 깨졌을 때 (불러오기 전 null과 구분하려고 빈 객체로 둔다)
+export const EMPTY_WEATHER_CACHE = Object.freeze({ fetchedAt: null });
+
+// 저장값 → 캐시. 숫자 칸이 하나라도 이상하면 빈 캐시
+export function normalizeWeatherCache(raw) {
+  if (!raw || typeof raw !== "object") return EMPTY_WEATHER_CACHE;
+  const { fetchedAt, lat, lon, weatherCode, windKmh } = raw;
+  if (![ fetchedAt, lat, lon, weatherCode, windKmh ].every(isNumber)) return EMPTY_WEATHER_CACHE;
+  return { fetchedAt, lat, lon, weatherCode, windKmh };
+}
+
+// now 기준으로 30분 안에 조회한 값인지 (시계가 거꾸로 가 있으면 오래된 것으로 본다)
+export function isWeatherCacheFresh(cache, now) {
+  const at = cache?.fetchedAt;
+  return isNumber(at) && now >= at && now - at < WEATHER_CACHE_MS;
+}
+
+// 캐시 → 배경 종류, 조회한 값이 없으면 null (기본 배경)
+export function weatherTypeOf(cache) {
+  return isNumber(cache?.fetchedAt) ? getWeatherType(cache.weatherCode, cache.windKmh) : null;
+}

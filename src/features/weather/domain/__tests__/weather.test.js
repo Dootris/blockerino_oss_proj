@@ -1,4 +1,16 @@
-import { WINDY_KMH, WeatherType, getWeatherType, parseWeatherOverride } from "../weather";
+import {
+  EMPTY_WEATHER_CACHE,
+  POHANG,
+  WEATHER_CACHE_MS,
+  WINDY_KMH,
+  WeatherType,
+  getWeatherType,
+  isWeatherCacheFresh,
+  normalizeWeatherCache,
+  parseWeatherOverride,
+  roundCoord,
+  weatherTypeOf,
+} from "../weather";
 
 describe("날씨 분류 getWeatherType", () => {
   test("비 코드 구간의 양 끝은 rainy", () => {
@@ -65,5 +77,44 @@ describe("시연용 강제 지정 parseWeatherOverride", () => {
     expect(parseWeatherOverride("?lang=ko")).toBeNull();
     expect(parseWeatherOverride("?weather=snowy")).toBeNull();
     expect(parseWeatherOverride("?weather=")).toBeNull();
+  });
+});
+
+describe("날씨 캐시", () => {
+  const saved = { fetchedAt: 1_000_000, lat: 36.02, lon: 129.34, weatherCode: 61, windKmh: 12.5 };
+
+  test("포항 좌표, 좌표 반올림은 소수점 2자리", () => {
+    expect(POHANG).toEqual({ lat: 36.02, lon: 129.34 });
+    expect(roundCoord(36.01937)).toBe(36.02);
+    expect(roundCoord(129.3449)).toBe(129.34);
+    expect(roundCoord(-33.8688)).toBe(-33.87);
+  });
+
+  test("저장값이 온전하면 그대로, 없거나 깨졌으면 빈 캐시", () => {
+    expect(normalizeWeatherCache(saved)).toEqual(saved);
+    expect(normalizeWeatherCache(null)).toBe(EMPTY_WEATHER_CACHE);
+    expect(normalizeWeatherCache("x")).toBe(EMPTY_WEATHER_CACHE);
+    expect(normalizeWeatherCache({ ...saved, weatherCode: "61" })).toBe(EMPTY_WEATHER_CACHE);
+    expect(normalizeWeatherCache({ ...saved, windKmh: undefined })).toBe(EMPTY_WEATHER_CACHE);
+  });
+
+  test("30분 안에 조회한 값만 신선하다", () => {
+    expect(WEATHER_CACHE_MS).toBe(30 * 60 * 1000);
+    expect(isWeatherCacheFresh(saved, saved.fetchedAt)).toBe(true);
+    expect(isWeatherCacheFresh(saved, saved.fetchedAt + WEATHER_CACHE_MS - 1)).toBe(true);
+    expect(isWeatherCacheFresh(saved, saved.fetchedAt + WEATHER_CACHE_MS)).toBe(false);
+  });
+
+  test("빈 캐시·불러오기 전·시계가 거꾸로면 신선하지 않다", () => {
+    expect(isWeatherCacheFresh(EMPTY_WEATHER_CACHE, 0)).toBe(false);
+    expect(isWeatherCacheFresh(null, 0)).toBe(false);
+    expect(isWeatherCacheFresh(saved, saved.fetchedAt - 1)).toBe(false);
+  });
+
+  test("캐시 → 배경 종류, 조회한 값이 없으면 null", () => {
+    expect(weatherTypeOf(saved)).toBe(WeatherType.RAINY);
+    expect(weatherTypeOf({ ...saved, weatherCode: 0, windKmh: 3 })).toBe(WeatherType.SUNNY);
+    expect(weatherTypeOf(EMPTY_WEATHER_CACHE)).toBeNull();
+    expect(weatherTypeOf(null)).toBeNull();
   });
 });
