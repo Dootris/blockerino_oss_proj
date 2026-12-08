@@ -11,14 +11,15 @@ import { formatMonthDay } from "@/src/shared/utils/date";
 import PixelImage from "@/src/features/lobby/components/PixelImage";
 import { TODO_ASSETS } from "../assets";
 import { SIZES } from "../domain/fields";
-import { FONT } from "../domain/layout";
+import { PANEL_FONT as FONT, px } from "../domain/layout";
 import { PERIODS, Period, periodLabel, periodSummary, shiftPeriod } from "../domain/stats";
 import { CategoryBars, DailyBars } from "./BarChart";
-import { Btn, Card, EmptyText, PeriodNav, Section, Segment, ui } from "./TodoUi";
+import { Btn, Card, EmptyText, PeriodNav, Section, Segment, panelUi as ui } from "./TodoUi";
 
-const CARD_W = 276;
-const CARD_H = 172;
-const CHART_H = 150;
+const CARD_W = px(276);
+const CARD_H = px(172);
+// 아래 칸(약 364)에 제목·값·요일·날짜 글자와 함께 들어가는 막대 높이
+const CHART_H = 165;
 
 const PERIOD_NAMES = { [Period.DAY]: "이 날", [Period.WEEK]: "이 주", [Period.MONTH]: "이 달" };
 
@@ -48,7 +49,7 @@ export default function TrackingTab({ todos, eventLog, completionLog, streak, to
           nextDisabled={nextDisabled}
           prevLabel="이전 기간"
           nextLabel="다음 기간"
-          width={260}
+          width={px(260)}
         />
         <Btn label="오늘" onPress={() => setAnchor(todayKey)} disabled={anchor === todayKey} />
       </View>
@@ -74,7 +75,7 @@ export default function TrackingTab({ todos, eventLog, completionLog, streak, to
           <View style={s.sizeRow} accessibilityLabel={`S ${summary.sizes.S}개, M ${summary.sizes.M}개, L ${summary.sizes.L}개`}>
             {SIZES.map((k) => (
               <View key={k} style={s.sizeItem}>
-                <PixelImage source={TODO_ASSETS.sizeTags[k]} width={36} height={27} />
+                <PixelImage source={TODO_ASSETS.sizeTags[k]} width={px(36)} height={px(27)} />
                 <Text style={s.sizeValue}>{summary.sizes[k]}</Text>
               </View>
             ))}
@@ -112,7 +113,7 @@ export default function TrackingTab({ todos, eventLog, completionLog, streak, to
 function CardHead({ icon, title }) {
   return (
     <View style={s.cardHead}>
-      <PixelImage source={icon} width={32} height={32} />
+      <PixelImage source={icon} width={px(32)} height={px(32)} />
       <Text style={ui.text}>{title}</Text>
     </View>
   );
@@ -133,19 +134,19 @@ function StatCard({ icon, title, value, sub }) {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, gap: 10 },
-  header: { height: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  notes: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
+  root: { flex: 1, gap: px(10) },
+  header: { height: px(52), flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  notes: { flexDirection: "row", justifyContent: "space-between", gap: px(12) },
   partial: { color: T.accent },
   cards: { flexDirection: "row", justifyContent: "space-between" },
-  cardHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  value: { fontSize: 40, fontWeight: "900", color: T.ink, marginTop: 2 },
-  sizeRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 14 },
-  sizeItem: { flexDirection: "row", alignItems: "center", gap: 4 },
+  cardHead: { flexDirection: "row", alignItems: "center", gap: px(8) },
+  value: { fontSize: px(40), fontWeight: "900", color: T.ink, marginTop: 2 },
+  sizeRow: { flexDirection: "row", alignItems: "center", gap: px(14), marginTop: px(14) },
+  sizeItem: { flexDirection: "row", alignItems: "center", gap: px(4) },
   sizeValue: { fontSize: FONT.title, fontWeight: "900", color: T.ink },
-  pending: { marginTop: 10, color: T.accent },
-  bottom: { flex: 1, flexDirection: "row", gap: 18 },
-  chartBox: { flex: 1.6, padding: 14, gap: 8, justifyContent: "space-between" },
-  catBox: { flex: 1, padding: 14, gap: 14 },
+  pending: { marginTop: px(10), color: T.accent },
+  bottom: { flex: 1, flexDirection: "row", gap: px(18) },
+  chartBox: { flex: 1.6, padding: px(14), gap: px(8), justifyContent: "space-between" },
+  catBox: { flex: 1, padding: px(14), gap: 14 },
   emptyBox: { flex: 1, justifyContent: "center" },
 });

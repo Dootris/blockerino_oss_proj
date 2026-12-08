@@ -20,10 +20,10 @@ import {
 } from "../domain/calendar";
 import { dayTodos, sortTodos } from "../domain/list";
 import { dateViewMode, viewPermissions } from "../domain/todo";
-import { FONT } from "../domain/layout";
+import { PANEL_FONT as FONT, px } from "../domain/layout";
 import QuickAdd from "./QuickAdd";
 import TaskList from "./TaskList";
-import { Btn, PeriodNav, Section, Segment, ui } from "./TodoUi";
+import { Btn, PeriodNav, Section, Segment, panelUi as ui } from "./TodoUi";
 
 const CalendarMode = { MONTH: "month", WEEK: "week" };
 const MODES = [
@@ -31,12 +31,13 @@ const MODES = [
   { key: CalendarMode.WEEK, label: "주간" },
 ];
 
-const CAL_W = 700;
-const HEADER_H = 52;
-const WEEKDAY_H = 34;
+// 칸 높이는 패널 안 높이(약 714)를 꽉 채우게: 헤더 + 요일 줄 + 6주 칸 / 7일 줄
+const CAL_W = px(700);
+const HEADER_H = px(52);
+const WEEKDAY_H = px(34);
 const CELL_W = CAL_W / 7;
-const CELL_H = 80;
-const WEEK_ROW_H = 76;
+const CELL_H = 96;
+const WEEK_ROW_H = 88;
 const WEEK_CHIPS = 3;
 
 export default function CalendarTab({ todos, todayKey, ready, onToggle, onMore, onAdd, onOpenAdd, onMoveToToday, onMoveAllToToday }) {
@@ -65,7 +66,7 @@ export default function CalendarTab({ todos, todayKey, ready, onToggle, onMore, 
       <View style={s.left}>
         <View style={s.header}>
           <Segment options={MODES} value={mode} onChange={setMode} />
-          <PeriodNav label={periodLabel} onPrev={goPrev} onNext={goNext} prevLabel="이전" nextLabel="다음" width={230} />
+          <PeriodNav label={periodLabel} onPrev={goPrev} onNext={goNext} prevLabel="이전" nextLabel="다음" width={px(230)} />
           <Btn label="오늘" onPress={goToday} disabled={selected === todayKey && monthOf(todayKey).month === month.month && monthOf(todayKey).year === month.year} />
         </View>
         <Section style={s.calendar}>
@@ -202,9 +203,9 @@ function WeekView({ days, todos, todayKey, selected, onSelect }) {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, flexDirection: "row", gap: 22 },
-  left: { width: CAL_W + 6, gap: 10 },
-  right: { flex: 1, gap: 12 },
+  root: { flex: 1, flexDirection: "row", gap: px(22) },
+  left: { width: CAL_W + 6, gap: px(10) },
+  right: { flex: 1, gap: px(12) },
   header: { height: HEADER_H, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   calendar: { flex: 1, overflow: "hidden" },
   weekdays: { flexDirection: "row", height: WEEKDAY_H, alignItems: "center", backgroundColor: T.wood },
@@ -214,7 +215,7 @@ const s = StyleSheet.create({
   cell: {
     width: CELL_W,
     height: CELL_H,
-    padding: 6,
+    padding: px(6),
     justifyContent: "space-between",
     backgroundColor: T.row,
     borderRightWidth: 1,
@@ -224,7 +225,7 @@ const s = StyleSheet.create({
   cellOther: { backgroundColor: T.parchmentDark },
   cellSelected: { borderWidth: 4, borderColor: T.accent, backgroundColor: T.accentLight },
   cellTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  cellDay: { fontSize: FONT.body, fontWeight: "900", color: T.ink, minWidth: 34, textAlign: "center" },
+  cellDay: { fontSize: FONT.body, fontWeight: "900", color: T.ink, minWidth: px(34), textAlign: "center" },
   cellToday: { color: "#FFF4DD", backgroundColor: T.today },
   cellCount: { fontSize: FONT.small, fontWeight: "800", color: T.inkSub },
   faint: { color: T.inkFaint },
@@ -234,20 +235,20 @@ const s = StyleSheet.create({
   weekDayRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: px(10),
     height: WEEK_ROW_H,
-    paddingHorizontal: 10,
+    paddingHorizontal: px(10),
     backgroundColor: T.row,
     borderBottomWidth: 1,
     borderColor: T.inkFaint,
   },
-  weekLabel: { width: 76, alignItems: "center" },
-  weekdayName: { fontSize: FONT.body, fontWeight: "900", color: T.ink, paddingHorizontal: 8 },
-  chips: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, overflow: "hidden" },
+  weekLabel: { width: px(76), alignItems: "center" },
+  weekdayName: { fontSize: FONT.body, fontWeight: "900", color: T.ink, paddingHorizontal: px(8) },
+  chips: { flex: 1, flexDirection: "row", alignItems: "center", gap: px(8), overflow: "hidden" },
   chip: {
-    maxWidth: 240,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    maxWidth: px(240),
+    paddingHorizontal: px(8),
+    paddingVertical: px(4),
     backgroundColor: "#FFF6E4",
     borderWidth: 2,
     borderColor: T.frame,
@@ -256,6 +257,6 @@ const s = StyleSheet.create({
   chipDone: { backgroundColor: T.rowDone },
   chipText: { fontSize: FONT.small, fontWeight: "800", color: T.ink },
   chipTextDone: { color: T.inkFaint },
-  dayHeader: { height: HEADER_H, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  note: { minHeight: 54, paddingTop: 14, textAlign: "center" },
+  dayHeader: { height: HEADER_H, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: px(8) },
+  note: { minHeight: px(54), paddingTop: px(14), textAlign: "center" },
 });
