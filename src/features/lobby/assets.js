@@ -5,6 +5,13 @@
 // - 눌림 상태 이미지는 없다 (PixelImageButton이 코드로 표현)
 export const LOBBY_ASSETS = {
 	roomBg: require("../../../assets/images/lobby/room_bg.png"), // 1672×941 방 배경 (책장·트로피·광물 포함)
+	// 1672×941 날씨별 방 배경 (room_bg와 같은 구도, 창밖·조명만 다름). 키는 features/weather/domain/weather.js의 WeatherType
+	weatherBg: {
+		sunny: require("../../../assets/images/lobby/weather/sunny.webp"),
+		rainy: require("../../../assets/images/lobby/weather/rainy.webp"),
+		windy: require("../../../assets/images/lobby/weather/windy.webp"),
+		cloudy: require("../../../assets/images/lobby/weather/cloudy.webp"),
+	},
 	logo: require("../../../assets/images/lobby/logo.png"), // 525×131 로고 (글자 포함)
 	statusPanel: require("../../../assets/images/lobby/status_panel.png"), // 280×64 상태 칸
 	iconButton: require("../../../assets/images/lobby/btn_icon.png"), // 72×72 정사각 버튼
