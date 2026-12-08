@@ -5,7 +5,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { categoryColors, todoColors as T } from "@/src/shared/utils/Color";
 import { weekdayOf } from "@/src/shared/utils/date";
-import { FONT } from "../domain/layout";
+import { PANEL_FONT as FONT, px } from "../domain/layout";
 
 const WEEKDAYS_KO = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -70,21 +70,21 @@ export function CategoryBars({ data }) {
 const s = StyleSheet.create({
   daily: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-around" },
   dailyCol: { flex: 1, alignItems: "center", overflow: "visible" },
-  value: { fontSize: FONT.small, fontWeight: "900", color: T.ink, height: 28 },
+  value: { fontSize: FONT.small, fontWeight: "900", color: T.ink, height: px(28) },
   zero: { color: T.inkFaint },
   track: { justifyContent: "flex-end", alignItems: "center", alignSelf: "stretch" },
   bar: { backgroundColor: T.wood, borderWidth: 2, borderColor: T.frame, borderBottomWidth: 0 },
-  barWide: { width: 44 },
+  barWide: { width: px(44) },
   barThin: { width: "70%" },
   barToday: { backgroundColor: T.accent },
-  axis: { fontSize: FONT.small, fontWeight: "900", color: T.ink, marginTop: 4, height: 28 },
-  axisWide: { width: 44, textAlign: "center" },
+  axis: { fontSize: FONT.small, fontWeight: "900", color: T.ink, marginTop: px(4), height: px(28) },
+  axisWide: { width: px(44), textAlign: "center" },
   axisToday: { color: T.accent },
   axisSub: { fontSize: FONT.small, fontWeight: "700", color: T.inkSub },
   cats: { gap: 12 },
-  catRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  catName: { width: 76, fontSize: FONT.small, fontWeight: "900", color: T.ink },
-  catTrack: { flex: 1, height: 22, backgroundColor: T.row, borderWidth: 2, borderColor: T.frame },
+  catRow: { flexDirection: "row", alignItems: "center", gap: px(10) },
+  catName: { width: px(76), fontSize: FONT.small, fontWeight: "900", color: T.ink },
+  catTrack: { flex: 1, height: px(22), backgroundColor: T.row, borderWidth: 2, borderColor: T.frame },
   catBar: { height: "100%" },
-  catCount: { width: 56, textAlign: "right", fontSize: FONT.small, fontWeight: "900", color: T.ink },
+  catCount: { width: px(56), textAlign: "right", fontSize: FONT.small, fontWeight: "900", color: T.ink },
 });

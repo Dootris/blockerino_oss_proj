@@ -12,11 +12,11 @@ import { TODO_ASSETS } from "../assets";
 import { TASK_FILTERS, TaskFilter, dayProgress, dayTodos, filteredTodos, todoAccess } from "../domain/list";
 import { dateViewMode, lastSchedulableDate, viewPermissions } from "../domain/todo";
 import { sizeCountsOn } from "../domain/stats";
-import { FONT } from "../domain/layout";
+import { PANEL_FONT as FONT, px } from "../domain/layout";
 import QuickAdd from "./QuickAdd";
 import TaskList from "./TaskList";
 import { DateCard, ProgressCard, RewardCard, SIDE_CARD } from "./TaskSideCards";
-import { Btn, ui } from "./TodoUi";
+import { Btn, panelUi as ui } from "./TodoUi";
 
 const EMPTY_TEXTS = {
   today: "아직 할 일이 없어요.\n위에 입력해서 추가해 보세요!",
@@ -152,26 +152,26 @@ export default function TaskTab({
 }
 
 // 탭 그림 160×48 비율 그대로
-const FILTER_W = 133;
-const FILTER_H = 40;
+const FILTER_W = px(133);
+const FILTER_H = px(40);
 // btn_add 460×100 비율 그대로
-const ADD_W = 248;
-const ADD_H = 54;
+const ADD_W = px(248);
+const ADD_H = px(54);
 
 const s = StyleSheet.create({
-  root: { flex: 1, flexDirection: "row", gap: 22 },
+  root: { flex: 1, flexDirection: "row", gap: px(22) },
   left: { width: SIDE_CARD.width, gap: SIDE_CARD.gap },
-  right: { flex: 1, gap: 12 },
+  right: { flex: 1, gap: px(12) },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  filters: { flexDirection: "row", gap: 6 },
+  filters: { flexDirection: "row", gap: px(6) },
   filterBox: { width: FILTER_W, height: FILTER_H },
   addBox: { width: ADD_W, height: ADD_H },
-  readOnly: { minHeight: 54, textAlignVertical: "center", paddingTop: 14, textAlign: "center" },
+  readOnly: { minHeight: px(54), textAlignVertical: "center", paddingTop: px(14), textAlign: "center" },
   notice: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    padding: 12,
+    gap: px(12),
+    padding: px(12),
     backgroundColor: T.accentLight,
     borderWidth: 3,
     borderColor: T.accent,

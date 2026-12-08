@@ -1,41 +1,37 @@
 // src/features/todo/components/TodoPage.jsx
-// Todo 화면 (최상위 RootScreenType.TODO): 로비와 같은 캔버스·상태바·사이드바 + 가운데 탭 3개
-// - 캔버스 처리는 LobbyStage, 배경·상태바·사이드바는 로비 컴포넌트를 그대로 쓴다
-// - 사이드바: 로비 → 로비 화면 / To-do → 현재 화면 / 수집품 → 준비 중 안내 / 설정 → 설정 오버레이
+// Todo 화면 (최상위 RootScreenType.TODO): 로비와 같은 캔버스 + 가운데 큰 패널 하나
+// - 캔버스 처리는 LobbyStage. 상태바·사이드바는 없고, 방 배경은 어둡게 깔아 패널 가장자리에만 보인다
+// - 패널 맨 윗줄(TodoHeader): 홈 아이콘 → 로비 / 탭 3개 / 설정 아이콘 → 설정 오버레이
+// - 패널 안 내용은 TodoScale로 1.25배 크기 (모달은 원래 크기)
 // - 데이터는 src/state/useTodos.js 하나 (할 일·캘린더·트래킹 공통). 여기서는 탭 전환과 메뉴·모달·안내만
 // - 골드는 기존처럼 지급하지만(상점 유지) 이 화면에는 표시하지 않는다
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAtomValue } from "jotai";
 import { useRootScreen } from "@/src/features/state/useAppState";
-import { useLobbyMaxDepth, useLobbyNavigation } from "@/src/state/useLobby";
+import { useLobbyNavigation } from "@/src/state/useLobby";
 import { useTodoActions, useTodoEventLog, useTodos, useTodosReady } from "@/src/state/useTodos";
 import { completionLogAtom, protectedDaysAtom, useGameLink } from "@/src/state/useGameLink";
 import { inventoryAtom } from "@/src/state/useWallet";
 import { canUseShield } from "@/src/features/shop/domain/items";
 import { formatShortDateLabel, toDateKey } from "@/src/shared/utils/date";
 import LobbyStage from "@/src/features/lobby/components/LobbyStage";
-import LobbyBackground from "@/src/features/lobby/components/LobbyBackground";
-import LobbyStatusBar from "@/src/features/lobby/components/LobbyStatusBar";
-import LobbySidebar, { SidebarItem } from "@/src/features/lobby/components/LobbySidebar";
 import LobbyToast, { useLobbyToast } from "@/src/features/lobby/components/LobbyToast";
-import { COLLECTIBLES_COMING_SOON } from "@/src/features/lobby/domain/collectibles";
-import { countRemainingTodos } from "@/src/features/lobby/domain/lobbyStatus";
-import { TODO_LAYOUT, TodoTab } from "../domain/layout";
+import { PANEL_SCALE, TODO_LAYOUT, TodoTab } from "../domain/layout";
 import CalendarTab from "./CalendarTab";
 import RowMenu from "./RowMenu";
 import TaskModal from "./TaskModal";
 import TaskTab from "./TaskTab";
-import TodoTabs from "./TodoTabs";
+import TodoBackdrop from "./TodoBackdrop";
+import TodoHeader from "./TodoHeader";
 import TrackingTab from "./TrackingTab";
-import { Panel } from "./TodoUi";
+import { Panel, TodoScale } from "./TodoUi";
 
 const EMPTY = [];
 
 export default function TodoPage() {
   const { goLobby } = useRootScreen();
   const { openSettings } = useLobbyNavigation();
-  const maxDepth = useLobbyMaxDepth();
   const [ toast, showToast ] = useLobbyToast();
   const [ tab, setTab ] = useState(TodoTab.TASKS);
   // ⋯ 메뉴: { todo, perms } | null
@@ -55,14 +51,6 @@ export default function TodoPage() {
 
   const list = todos ?? EMPTY;
   const events = eventLog?.events ?? EMPTY;
-  const remainingTodos = todos == null ? null : countRemainingTodos(todos, todayKey);
-
-  const handleSidebar = (key) => {
-    if (key === SidebarItem.LOBBY) goLobby();
-    else if (key === SidebarItem.COLLECTIBLES) showToast(COLLECTIBLES_COMING_SOON);
-    else if (key === SidebarItem.SETTINGS) openSettings();
-    // To-do: 이미 이 화면
-  };
 
   // 체크/해제. 완료하면 짧은 안내 (골드 문구는 쓰지 않음)
   const handleToggle = (todo, viewDate) => {
@@ -123,60 +111,52 @@ export default function TodoPage() {
 
   return (
     <LobbyStage overlay={() => <LobbyToast toast={toast} />}>
-      <LobbyBackground />
-
-      <LobbyStatusBar
-        maxDepth={maxDepth}
-        dateLabel={formatShortDateLabel(todayKey)}
-        remainingTodos={remainingTodos}
-        onOpenSettings={openSettings}
-      />
-
-      <LobbySidebar active={SidebarItem.TODO} badges={{ [SidebarItem.TODO]: remainingTodos }} onSelect={handleSidebar} />
+      <TodoBackdrop />
 
       <Panel box={TODO_LAYOUT.panel}>
-        <View style={s.content}>
-          {tab === TodoTab.TASKS && (
-            <TaskTab
-              todos={list}
-              events={events}
-              todayKey={todayKey}
-              ready={ready}
-              shield={shield}
-              onToggle={handleToggle}
-              onMore={(todo, access) => setMenu({ todo, perms: access.perms })}
-              onAdd={handleAdd}
-              onOpenAdd={openAdd}
-              onMoveToToday={(todo) => actions.moveToToday(todo.id)}
-              onMoveAllToToday={actions.moveAllOverdue}
-            />
-          )}
-          {tab === TodoTab.CALENDAR && (
-            <CalendarTab
-              todos={list}
-              todayKey={todayKey}
-              ready={ready}
-              onToggle={handleToggle}
-              onMore={(todo, access) => setMenu({ todo, perms: access.perms })}
-              onAdd={handleAdd}
-              onOpenAdd={openAdd}
-              onMoveToToday={(todo) => actions.moveToToday(todo.id)}
-              onMoveAllToToday={actions.moveAllOverdue}
-            />
-          )}
-          {tab === TodoTab.TRACKING && (
-            <TrackingTab
-              todos={list}
-              eventLog={eventLog}
-              completionLog={completionLog}
-              streak={{ currentStreak, bestStreak }}
-              todayKey={todayKey}
-            />
-          )}
-        </View>
+        <TodoHeader tab={tab} onChangeTab={setTab} onHome={goLobby} onSettings={openSettings} />
+        <TodoScale scale={PANEL_SCALE}>
+          <View style={s.content}>
+            {tab === TodoTab.TASKS && (
+              <TaskTab
+                todos={list}
+                events={events}
+                todayKey={todayKey}
+                ready={ready}
+                shield={shield}
+                onToggle={handleToggle}
+                onMore={(todo, access) => setMenu({ todo, perms: access.perms })}
+                onAdd={handleAdd}
+                onOpenAdd={openAdd}
+                onMoveToToday={(todo) => actions.moveToToday(todo.id)}
+                onMoveAllToToday={actions.moveAllOverdue}
+              />
+            )}
+            {tab === TodoTab.CALENDAR && (
+              <CalendarTab
+                todos={list}
+                todayKey={todayKey}
+                ready={ready}
+                onToggle={handleToggle}
+                onMore={(todo, access) => setMenu({ todo, perms: access.perms })}
+                onAdd={handleAdd}
+                onOpenAdd={openAdd}
+                onMoveToToday={(todo) => actions.moveToToday(todo.id)}
+                onMoveAllToToday={actions.moveAllOverdue}
+              />
+            )}
+            {tab === TodoTab.TRACKING && (
+              <TrackingTab
+                todos={list}
+                eventLog={eventLog}
+                completionLog={completionLog}
+                streak={{ currentStreak, bestStreak }}
+                todayKey={todayKey}
+              />
+            )}
+          </View>
+        </TodoScale>
       </Panel>
-
-      <TodoTabs active={tab} onChange={setTab} />
 
       {menu && (
         <RowMenu
@@ -209,5 +189,5 @@ export default function TodoPage() {
 }
 
 const s = StyleSheet.create({
-  content: { flex: 1, padding: 18 },
+  content: { flex: 1, padding: TODO_LAYOUT.contentPadding },
 });

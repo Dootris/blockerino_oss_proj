@@ -5,7 +5,8 @@ import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { todoColors as T } from "@/src/shared/utils/Color";
 import { formatShortDateLabel } from "@/src/shared/utils/date";
-import { Btn, ui } from "./TodoUi";
+import { px } from "../domain/layout";
+import { Btn, panelUi as ui } from "./TodoUi";
 
 // placeholder: 좁은 자리용으로 바꿀 수 있다 (기본은 추가될 날짜까지 보여줌)
 export default function QuickAdd({ dateKey, onAdd, disabled = false, placeholder }) {
@@ -36,7 +37,7 @@ export default function QuickAdd({ dateKey, onAdd, disabled = false, placeholder
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: px(10) },
   input: { flex: 1 },
-  btn: { minHeight: 54, minWidth: 86 },
+  btn: { minHeight: px(54), minWidth: px(86) },
 });

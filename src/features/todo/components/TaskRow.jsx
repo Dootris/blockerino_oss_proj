@@ -13,7 +13,7 @@ import { TODO_ASSETS } from "../assets";
 import { Priority } from "../domain/fields";
 import { deadlineInfo } from "../domain/list";
 import { dueInfo } from "../domain/todo";
-import { FONT } from "../domain/layout";
+import { PANEL_FONT as FONT, px } from "../domain/layout";
 import { IconButton } from "./TodoUi";
 
 const DEADLINE_COLORS = { future: T.inkSub, today: T.today, overdue: T.danger };
@@ -56,7 +56,7 @@ export function TaskRow({ todo, todayKey, perms, compact = false, showDate = fal
           accessibilityLabel={todo.text}
           style={!canCheck && !todo.done && s.locked}
         >
-          <PixelImage source={todo.done ? TODO_ASSETS.checkboxChecked : TODO_ASSETS.checkboxEmpty} width={44} height={44} />
+          <PixelImage source={todo.done ? TODO_ASSETS.checkboxChecked : TODO_ASSETS.checkboxEmpty} width={px(44)} height={px(44)} />
         </Pressable>
       </Animated.View>
 
@@ -80,7 +80,7 @@ export function TaskRow({ todo, todayKey, perms, compact = false, showDate = fal
       )}
       {todo.priority === Priority.HIGH && (
         <View accessibilityLabel="우선순위 높음">
-          <PixelImage source={TODO_ASSETS.icons.star} width={30} height={30} />
+          <PixelImage source={TODO_ASSETS.icons.star} width={px(30)} height={px(30)} />
         </View>
       )}
       {!compact && deadline && (
@@ -89,13 +89,13 @@ export function TaskRow({ todo, todayKey, perms, compact = false, showDate = fal
         </Text>
       )}
       <View accessibilityLabel={`규모 ${todo.size}`}>
-        <PixelImage source={TODO_ASSETS.sizeTags[todo.size]} width={44} height={33} />
+        <PixelImage source={TODO_ASSETS.sizeTags[todo.size]} width={px(44)} height={px(33)} />
       </View>
       {right}
       {canMore ? (
         <IconButton
           icon={TODO_ASSETS.icons.more}
-          size={30}
+          size={px(30)}
           label={`${todo.text} 메뉴`}
           onPress={() => onMore?.(todo)}
           style={s.more}
@@ -111,10 +111,10 @@ const s = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    minHeight: 68,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    gap: px(12),
+    minHeight: px(68),
+    paddingHorizontal: px(14),
+    paddingVertical: px(6),
     backgroundColor: T.row,
     borderWidth: 3,
     borderColor: T.frame,
@@ -127,10 +127,10 @@ const s = StyleSheet.create({
   titleDone: { color: T.inkFaint, textDecorationLine: "line-through" },
   sub: { fontSize: FONT.small, fontWeight: "700", color: T.inkSub, marginTop: 2 },
   subWarn: { color: T.danger },
-  tag: { borderWidth: 3, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: "#FFF6E4" },
+  tag: { borderWidth: 3, paddingHorizontal: px(8), paddingVertical: 1, backgroundColor: "#FFF6E4" },
   tagText: { fontSize: FONT.small, fontWeight: "900" },
-  deadline: { fontSize: FONT.small, fontWeight: "900", minWidth: 60, textAlign: "right" },
+  deadline: { fontSize: FONT.small, fontWeight: "900", minWidth: px(60), textAlign: "right" },
   // icon_more는 밝은 색이라 양피지 위에서 잘 안 보여서 진한 칸 위에 얹는다
-  more: { width: 42, height: 42, backgroundColor: T.wood, borderWidth: 3, borderColor: T.frame },
-  moreSpacer: { width: 42 },
+  more: { width: px(42), height: px(42), backgroundColor: T.wood, borderWidth: 3, borderColor: T.frame },
+  moreSpacer: { width: px(42) },
 });

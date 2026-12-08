@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { todoColors as T } from "@/src/shared/utils/Color";
-import { FONT } from "../domain/layout";
+import { PANEL_FONT as FONT, px } from "../domain/layout";
 import { TaskRow } from "./TaskRow";
 import { Btn, EmptyText } from "./TodoUi";
 
@@ -80,11 +80,11 @@ export default function TaskList({
 
 const s = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { gap: 10, paddingBottom: 8, paddingRight: 6 },
-  overdueBox: { gap: 8, padding: 8, borderWidth: 3, borderColor: T.frame, borderStyle: "dashed", backgroundColor: T.parchmentDark },
-  foldHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48, paddingHorizontal: 6 },
-  foldToggle: { flex: 1, minHeight: 48, justifyContent: "center" },
+  content: { gap: px(10), paddingBottom: px(8), paddingRight: px(6) },
+  overdueBox: { gap: px(8), padding: px(8), borderWidth: 3, borderColor: T.frame, borderStyle: "dashed", backgroundColor: T.parchmentDark },
+  foldHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: px(48), paddingHorizontal: px(6) },
+  foldToggle: { flex: 1, minHeight: px(48), justifyContent: "center" },
   foldText: { fontSize: FONT.body, fontWeight: "900", color: T.danger },
-  smallBtn: { minHeight: 40, paddingHorizontal: 10 },
-  empty: { marginTop: 60 },
+  smallBtn: { minHeight: px(40), paddingHorizontal: px(10) },
+  empty: { marginTop: px(60) },
 });
