@@ -1,3 +1,5 @@
+// [미사용] 새 Todo 화면(TodoPage: 할 일 · 캘린더 · 트래킹, 최상위 RootScreenType.TODO)으로 대체되어 더 이상 렌더하지 않는다.
+//         데이터는 src/state/useTodos.js가 같은 저장소(TODOS 등)를 이어서 쓴다. 파일 삭제는 나중에 별도 작업으로.
 // src/features/todo/components/TodoScreen.jsx
 // 투두 화면 UI (모바일 세로 레이아웃, 웹에서는 최대 폭 480px 가운데 정렬)
 // - 투두 목록은 화면 안 useState, 완료 기록은 게임과 공유하는 completionLogAtom

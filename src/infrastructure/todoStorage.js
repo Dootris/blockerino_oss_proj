@@ -61,3 +61,44 @@ export async function loadProtectedDays() {
 export async function saveProtectedDays(days) {
     await AsyncStorage.setItem(protectedDaysKey, JSON.stringify(days));
 }
+
+const eventsKey = "TODO_EVENTS";
+const eventsSinceKey = "TODO_EVENTS_SINCE";
+
+// 완료 이벤트 배열을 불러온다. 아직 한 번도 저장한 적이 없으면 null (최초 시드 판단용), 깨져 있으면 빈 배열
+export async function loadTodoEvents() {
+    const value = await AsyncStorage.getItem(eventsKey);
+    if (value == null) {
+        return null;
+    }
+    try {
+        const events = JSON.parse(value);
+        return Array.isArray(events) ? events : [];
+    } catch {
+        return [];
+    }
+}
+
+// 완료 이벤트 배열 전체를 저장한다 (호출하는 쪽은 기존 배열 뒤에 추가만 한다)
+export async function saveTodoEvents(events) {
+    await AsyncStorage.setItem(eventsKey, JSON.stringify(events));
+}
+
+// 이벤트 기록을 시작한 날("YYYY-MM-DD")을 불러온다. 없거나 깨져 있으면 null
+export async function loadTodoEventsSince() {
+    const value = await AsyncStorage.getItem(eventsSinceKey);
+    if (value == null) {
+        return null;
+    }
+    try {
+        const since = JSON.parse(value);
+        return typeof since === "string" ? since : null;
+    } catch {
+        return null;
+    }
+}
+
+// 이벤트 기록 시작일을 저장한다 (최초 시드 때 한 번)
+export async function saveTodoEventsSince(dateKey) {
+    await AsyncStorage.setItem(eventsSinceKey, JSON.stringify(dateKey));
+}
