@@ -2,12 +2,14 @@
 // 로비 날씨: 캐시(LOBBY_WEATHER) → 필요할 때만 Open-Meteo 조회 → 배경 종류(weatherType)
 // - 캐시 atom은 앱 전체에서 하나라서, 로비가 다시 마운트돼도 마지막 날씨가 바로 보인다 (노을 방 → 날씨 페이드 반복 없음)
 // - 조회는 마운트 후(useEffect)에만 한다. 정적 렌더·첫 렌더는 항상 기본 배경(null) → 하이드레이션 차이 없음
-// - 30분 안에 조회한 값이 있으면 API를 부르지 않는다. 로비가 떠 있는 동안 1분마다 확인해서 30분이 지나면 다시 조회
+// - 30분 안에 조회한 값이 있으면 API를 부르지 않는다(위치도 묻지 않음). 로비가 떠 있는 동안 1분마다 확인해서 30분이 지나면 다시 조회
+// - 좌표는 사용자 위치(소수점 2자리), 거부·실패·미지원이면 포항
 // - 실패하면 이전 캐시를 그대로 두고(없으면 기본 배경), 5분 동안은 다시 시도하지 않는다
 // - 시연용: 웹 주소에 ?weather=rainy 등이 있으면 API 대신 그 값으로 고정 (저장하지 않음)
 import { useEffect } from "react";
 import { Platform } from "react-native";
 import { atom, useAtomValue, useSetAtom } from "jotai";
+import { getUserCoords } from "@/src/features/infrastructure/geolocation";
 import { fetchCurrentWeather } from "@/src/features/infrastructure/weatherApi";
 import { loadWeatherCache, saveWeatherCache } from "@/src/infrastructure/weatherStorage";
 import {
@@ -47,7 +49,7 @@ const refreshWeatherAtom = atom(null, async (get, set) => {
   if (attemptedAt != null && now - attemptedAt < WEATHER_RETRY_MS) return;
 
   set(fetchStateAtom, { attemptedAt: now, inFlight: true });
-  const { lat, lon } = POHANG;
+  const { lat, lon } = (await getUserCoords()) ?? POHANG;
   const weather = await fetchCurrentWeather(lat, lon);
   set(fetchStateAtom, { attemptedAt: now, inFlight: false });
   if (weather) set(weatherCacheAtom, { fetchedAt: Date.now(), lat, lon, ...weather });
