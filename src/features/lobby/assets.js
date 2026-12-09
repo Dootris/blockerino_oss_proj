@@ -15,9 +15,6 @@ export const LOBBY_ASSETS = {
 	logo: require("../../../assets/images/lobby/logo.png"), // 525×131 로고 (글자 포함)
 	statusPanel: require("../../../assets/images/lobby/status_panel.png"), // 280×64 상태 칸
 	iconButton: require("../../../assets/images/lobby/btn_icon.png"), // 72×72 정사각 버튼
-	sidebarButton: require("../../../assets/images/lobby/sidebar_btn.png"), // 240×80
-	sidebarButtonActive: require("../../../assets/images/lobby/sidebar_btn_active.png"), // 240×80 (밝은 색)
-	badge: require("../../../assets/images/lobby/badge.png"), // 32×32 빨간 배지 (빈 원)
 	playButton: require("../../../assets/images/lobby/btn_play.png"), // 460×100 보라
 	todoButton: require("../../../assets/images/lobby/btn_todo.png"), // 340×120 초록
 	modeButton: require("../../../assets/images/lobby/btn_mode.png"), // 240×80 모달 안 버튼

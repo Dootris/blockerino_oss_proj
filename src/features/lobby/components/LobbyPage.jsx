@@ -17,7 +17,6 @@ import CharacterDisplay from "./CharacterDisplay";
 import CharacterSelectModal from "./CharacterSelectModal";
 import LobbyActions from "./LobbyActions";
 import LobbyBackground from "./LobbyBackground";
-import LobbySidebar, { SidebarItem } from "./LobbySidebar";
 import LobbyStage from "./LobbyStage";
 import LobbyStatusBar from "./LobbyStatusBar";
 import LobbyToast, { useLobbyToast } from "./LobbyToast";
@@ -41,13 +40,6 @@ export default function LobbyPage() {
 	const handleUnlimit = () => {
 		setModeOpen(false);
 		startUnlimitMode();
-	};
-
-	const handleSidebar = (key) => {
-		if (key === SidebarItem.TODO) openTodo();
-		else if (key === SidebarItem.COLLECTIBLES) showToast(COLLECTIBLES_COMING_SOON);
-		else if (key === SidebarItem.SETTINGS) openSettings();
-		// 로비: 이미 로비라서 아무것도 하지 않음
 	};
 
 	const overlay = (stage) => (
@@ -87,12 +79,6 @@ export default function LobbyPage() {
 				dateLabel={formatShortDateLabel(toDateKey(Date.now()))}
 				remainingTodos={remainingTodos}
 				onOpenSettings={openSettings}
-			/>
-
-			<LobbySidebar
-				active={SidebarItem.LOBBY}
-				badges={{ [SidebarItem.TODO]: remainingTodos }}
-				onSelect={handleSidebar}
 			/>
 
 			<LobbyActions onGamePlay={() => setModeOpen(true)} onTodo={openTodo} />

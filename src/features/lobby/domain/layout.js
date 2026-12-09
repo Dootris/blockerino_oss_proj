@@ -34,18 +34,19 @@ export const LOBBY_LAYOUT = {
   statusInner: { iconX: 22, iconSize: 46, textCenterX: 170, fontSize: 26 },
   settingsButton: box(1586, 14, 70, 70),
   settingsIconSize: 46,
-  sidebar: [box(22, 250, 256, 82), box(22, 345, 256, 82), box(22, 440, 256, 82), box(22, 535, 256, 82)],
-  sidebarInner: { iconX: 22, iconSize: 48, textCenterX: 143, fontSize: 28 },
-  todoBadge: box(248, 338, 34, 34),
   character: box(700, 385, 260, 260),
   speechBubble: box(905, 400, 76, 76),
   shelf: box(400, 285, 280, 330),
-  // 게임 플레이·To-do 버튼: 세로 중심(y 785, 러그 아래)을 맞추고, 둘을 합친 폭(410+40+300)의 가운데를 고양이 가운데(x 830)에 둔다
-  // 원본 비율(btn_play 460×100, btn_todo 340×120)을 유지해서 줄였다
-  playButton: box(455, 740, 410, 90),
-  playInner: { iconX: 81, iconSize: 46, textCenterX: 235, fontSize: 32 },
-  todoButton: box(905, 732, 300, 106),
-  todoInner: { iconX: 66, iconSize: 48, textCenterX: 203, fontSize: 34 },
+  // 게임 플레이·To-do 버튼: 같은 크기 370×100, 세로 중심 y 785(러그 아래)
+  // 고양이 가운데(x 830)를 축으로 간격 40을 두고 좌우 대칭: play 440~810 | 830 | todo 850~1220
+  // 원본 비율(btn_play 460×100, btn_todo 340×120)이 달라서 같은 크기로 맞추면 프레임이 조금 늘어난다
+  //   (play 가로 −20%, todo 가로 +9%·세로 −17%). 크기를 같게 하는 쪽을 택했다
+  // 안쪽: 아이콘(46)+간격 18+글자 묶음을 버튼 가운데(185)에 둔다. 글자 폭(웹 실측 play 156, todo 94)으로 계산해서
+  //   두 버튼의 글자 가운데(textCenterX)가 같은 217이 된다
+  playButton: box(440, 735, 370, 100),
+  playInner: { iconX: 75, iconSize: 46, textCenterX: 217, fontSize: 32 },
+  todoButton: box(850, 735, 370, 100),
+  todoInner: { iconX: 106, iconSize: 46, textCenterX: 217, fontSize: 32 },
   modal: { width: 640, height: 420 },
 };
 
