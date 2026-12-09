@@ -10,6 +10,7 @@ export default function GameOverPanel({ result, gameMode }) {
 		<Animated.View entering={FadeIn.duration(300)} style={styles.overlay}>
 			<Animated.View entering={ZoomIn.duration(350)} style={styles.panel}>
 				<Text style={styles.title}>GAME OVER</Text>
+				<Text style={styles.reason}>{result.reason}</Text>
 				<Text style={styles.info}>깊이 {result.depth}m · 점수 {result.score}</Text>
 				<View style={styles.buttons}>
 					<Pressable style={[styles.button, styles.retryButton]} onPress={() => startGame(gameMode)}>
@@ -48,6 +49,11 @@ const styles = StyleSheet.create({
 		color: C.gold,
 		fontFamily: "Silkscreen",
 		fontSize: 40,
+	},
+	reason: {
+		color: C.sub,
+		fontSize: 14,
+		marginTop: 4,
 	},
 	info: {
 		color: C.text,

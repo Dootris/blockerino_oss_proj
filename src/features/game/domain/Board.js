@@ -323,6 +323,31 @@ export function digDown(board, brokenRows, visibleHeight, depth) {
   }
   return newVisibleHeight;
 }
+export function isTopRowFilled(board, visibleHeight) {
+  if (visibleHeight < board.length) {
+    return false;
+  }
+  return board[0].some((block) => block.blockType == BoardBlockType.FILLED);
+}
+
+export function pushUpTerrain(board, visibleHeight, depth) {
+  const boardHeight = board.length;
+  const boardWidth = board[0].length;
+  if (visibleHeight < boardHeight) {
+    return visibleHeight + 1;
+  }
+  board.shift();
+  board.push(createTerrainRow(boardWidth, depth));
+  const riseId = Math.random() + 1;
+  for (let y = 0; y < boardHeight; y++) {
+    for (let x = 0; x < boardWidth; x++) {
+      board[y][x].moveId = riseId;
+      board[y][x].moveFrom = -1;
+      board[y][x].breakId = 0;
+    }
+  }
+  return visibleHeight;
+}
 
 export function countEmptyTopRows(board, visibleHeight) {
   "worklet";

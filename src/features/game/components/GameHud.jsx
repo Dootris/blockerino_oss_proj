@@ -54,11 +54,13 @@ export function StatsGameHud({ score, combo, lastBrokenLine, hand, depth}) {
 
 function ComboBar({ lastBrokenLine, handSize }) {
 	const fillPercentage = useSharedValue(100);
+	const [pushLeft, setPushLeft] = useState(handSize);
 	
 	useAnimatedReaction(() => {
 		return lastBrokenLine.value
 	}, (_cur, _prev) => {
 		'worklet';
+		runOnJS(setPushLeft)(handSize - lastBrokenLine.value);
 		fillPercentage.value = withSpring((1 - lastBrokenLine.value / handSize) * 100, {
 			duration: 800,
 			overshootClamping: true
@@ -79,8 +81,11 @@ function ComboBar({ lastBrokenLine, handSize }) {
 	}, [fillPercentage]);
 
 	return (
-		<View style={styles.comboBarParent}>
-			<Animated.View style={[styles.comboBar, animatedStyle]} />
+		<View style={styles.pushGauge}>
+			<View style={styles.comboBarParent}>
+				<Animated.View style={[styles.comboBar, animatedStyle]} />
+			</View>
+			<Text style={styles.pushText}>지형 밀림까지 {pushLeft}턴</Text>
 		</View>
 	);
 };
@@ -166,6 +171,17 @@ const styles = StyleSheet.create({
 		marginTop: 14,
 		marginBottom: 14,
 	},
+		pushGauge: {
+		width: '100%',
+		alignItems: 'center',
+	},
+	pushText: {
+		color: 'white',
+		fontSize: 12,
+		fontWeight: '900',
+		marginTop: 2,
+	},
+
 	comboBarParent: {
 		width: '100%',
 		height: 16,
