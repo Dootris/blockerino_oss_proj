@@ -31,5 +31,6 @@ export const TODO_ASSETS = {
 		growth: require("../../../assets/images/todo/icon_growth.png"),
 		reward: require("../../../assets/images/todo/icon_reward.png"),
 		target: require("../../../assets/images/todo/icon_target.png"),
+		close: require("../../../assets/images/todo/icon_close.png"), // X (헤더 닫기 버튼)
 	},
 };
