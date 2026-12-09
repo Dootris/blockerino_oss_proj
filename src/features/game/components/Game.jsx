@@ -5,7 +5,7 @@ import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { BREAK_ANIMATION_TIME, COMBO_WINDOW, STAGE_BANNER_TIME, BoardBlockType, FALL_ANIMATION_TIME, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, START_EMPTY_ROWS, START_VISIBLE_HEIGHT, applyGravity, breakLines, canPlacePiece, clearHoverBlocks, countEmptyTopRows, createPossibleBoardSpots, digDown, emptyPossibleBoardSpots, getStage, newStartBoard, placePieceOntoBoard, updateHoveredBreaks } from '@/src/features/game/domain/Board';
+import { BREAK_ANIMATION_TIME, COMBO_WINDOW, STAGE_BANNER_TIME, BoardBlockType, FALL_ANIMATION_TIME, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, START_EMPTY_ROWS, START_VISIBLE_HEIGHT, applyGravity, breakLines, canPlacePiece, clearHoverBlocks, countEmptyTopRows, createPossibleBoardSpots, digDown, emptyPossibleBoardSpots, getStage, isTopRowFilled, newStartBoard, placePieceOntoBoard, pushUpTerrain, updateHoveredBreaks } from '@/src/features/game/domain/Board';
 import { StatsGameHud, StickyGameHud } from '@/src/features/game/components/GameHud';
 import BlockGrid from '@/src/features/game/components/BlockGrid';
 import { createRandomHand, fitPieceHeight } from '@/src/features/game/domain/Hand';
@@ -118,7 +118,7 @@ export const Game = (({gameMode}) => {
 
 	const finishTurn = () => {
 		if (!canPlacePiece(board.value, hand.value[0], visibleHeight.value)) {
-			setGameOver({ score: Math.floor(score.value), depth: depth.value });
+			setGameOver({ score: Math.floor(score.value), depth: depth.value, reason: "가방 블록을 놓을 곳이 없어요" });
 			return;
 		}
 		isBusy.value = false;
@@ -168,6 +168,26 @@ export const Game = (({gameMode}) => {
 		if (scoreStorageId.value != undefined) {
 			updateHighScore(scoreStorageId.value, {score: score.value, date: new Date().getTime(), type: gameMode});
 		}
+				if (lastBrokenLine.value >= COMBO_WINDOW) {
+			lastBrokenLine.value = 0;
+			pushTerrain();
+			return;
+		}
+		endTurn();
+	};
+
+	const pushTerrain = () => {
+		if (isTopRowFilled(board.value, visibleHeight.value)) {
+			setGameOver({ score: Math.floor(score.value), depth: depth.value, reason: "지형에 밀려 블록이 넘쳤어요" });
+			return;
+		}
+		const newBoard = copyBoard(board.value);
+		visibleHeight.value = pushUpTerrain(newBoard, visibleHeight.value, depth.value);
+		board.value = newBoard;
+		setTimeout(endTurn, FALL_ANIMATION_TIME);
+	};
+
+	const endTurn = () => {
 		dealNextPiece();
 		if (pendingStage.current != null) {
 			showStageUp(pendingStage.current);
@@ -175,7 +195,6 @@ export const Game = (({gameMode}) => {
 			return;
 		}
 		finishTurn();
-		
 	};
 
 	const digAfterBreak = (brokenRows, pieceBlockCount) => {
