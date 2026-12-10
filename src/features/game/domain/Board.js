@@ -12,6 +12,7 @@ export const BREAK_ANIMATION_TIME = 500;
 export const STAGE_DEPTH = 12;
 export const STAGE_BANNER_TIME = 2000;
 export const COMBO_WINDOW = 3;
+export const GOLD_BLOCK_REWARD = 100;
 
 const TERRAIN_COLORS = {
   dirt: { r: 134, g: 89, b: 55 },
@@ -323,6 +324,22 @@ export function digDown(board, brokenRows, visibleHeight, depth) {
   }
   return newVisibleHeight;
 }
+export function findGoldInFullRows(board, visibleHeight) {
+  const golds = [];
+  for (let y = 0; y < visibleHeight; y++) {
+    const isFull = board[y].every((block) => block.blockType == BoardBlockType.FILLED);
+    if (!isFull) {
+      continue;
+    }
+    for (let x = 0; x < board[y].length; x++) {
+      if (board[y][x].terrain == "gold") {
+        golds.push({ x: x, y: y });
+      }
+    }
+  }
+  return golds;
+}
+
 export function isTopRowFilled(board, visibleHeight) {
   if (visibleHeight < board.length) {
     return false;

@@ -5,7 +5,7 @@ import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { BREAK_ANIMATION_TIME, COMBO_WINDOW, STAGE_BANNER_TIME, BoardBlockType, FALL_ANIMATION_TIME, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, START_EMPTY_ROWS, START_VISIBLE_HEIGHT, applyGravity, breakLines, canPlacePiece, clearHoverBlocks, countEmptyTopRows, createPossibleBoardSpots, digDown, emptyPossibleBoardSpots, getStage, isTopRowFilled, newStartBoard, placePieceOntoBoard, pushUpTerrain, updateHoveredBreaks } from '@/src/features/game/domain/Board';
+import { BREAK_ANIMATION_TIME, COMBO_WINDOW, GOLD_BLOCK_REWARD, STAGE_BANNER_TIME, BoardBlockType, FALL_ANIMATION_TIME, GRID_BLOCK_SIZE, JS_emptyPossibleBoardSpots, START_EMPTY_ROWS, START_VISIBLE_HEIGHT, applyGravity, breakLines, canPlacePiece, clearHoverBlocks, countEmptyTopRows, createPossibleBoardSpots, digDown, emptyPossibleBoardSpots, findGoldInFullRows, getStage, isTopRowFilled, newStartBoard, placePieceOntoBoard, pushUpTerrain, updateHoveredBreaks } from '@/src/features/game/domain/Board';
 import { StatsGameHud, StickyGameHud } from '@/src/features/game/components/GameHud';
 import BlockGrid from '@/src/features/game/components/BlockGrid';
 import { createRandomHand, fitPieceHeight } from '@/src/features/game/domain/Hand';
@@ -14,6 +14,8 @@ import StageBanner from '@/src/features/game/components/StageBanner';
 import StageBackground from '@/src/features/game/components/StageBackground';
 import NextPiece from '@/src/features/game/components/NextPiece';
 import GameOverPanel from '@/src/features/game/components/GameOverPanel';
+import GoldPopup, { GOLD_POPUP_TIME } from '@/src/features/game/components/GoldPopup';
+import { useGold } from '@/src/state/useGold';
 import { GameModeType } from '@/src/features/state/useAppState';
 import { createHighScore, updateHighScore } from '@/src/infrastructure/Storage';
 
@@ -84,6 +86,8 @@ export const Game = (({gameMode}) => {
 	const isBusy = useSharedValue(false);
 	const [bannerStage, setBannerStage] = useState(null);
 	const [gameOver, setGameOver] = useState(null);
+	const [goldPopups, setGoldPopups] = useState([]);
+	const { addGold } = useGold();
 	const pendingStage = useRef(null);
 	const shakeX = useSharedValue(0);
 	const stageColor = useSharedValue(0);
@@ -93,6 +97,13 @@ export const Game = (({gameMode}) => {
 		};
 	});
 
+	const showGoldPopups = (golds) => {
+		const popups = golds.map((gold) => {
+			return { id: Math.random(), x: gold.x, y: gold.y };
+		});
+		setGoldPopups(popups);
+		setTimeout(() => setGoldPopups([]), GOLD_POPUP_TIME);
+	};
 	const showStageUp = (stage) => {
 		setBannerStage(stage);
 		stageColor.value = withTiming(Math.min(stage - 1, STAGE_COLORS.length - 1), { duration: 1000 });
@@ -147,6 +158,11 @@ export const Game = (({gameMode}) => {
 	};
 
 	const checkBreaks = (pieceBlockCount, isFirstCheck) => {
+		const golds = findGoldInFullRows(board.value, visibleHeight.value);
+		if (golds.length > 0) {
+			addGold(golds.length * GOLD_BLOCK_REWARD);
+			showGoldPopups(golds);
+		}
 		const newBoard = copyBoard(board.value);
 		const brokenRows = breakLines(newBoard, visibleHeight.value);
 		board.value = newBoard;
@@ -303,6 +319,9 @@ export const Game = (({gameMode}) => {
 						<View style={styles.playRow}>
 							<Animated.View style={shakeStyle}>
 								<BlockGrid board={board} possibleBoardDropSpots={possibleBoardDropSpots} hand={hand} draggingPiece={draggingPiece} visibleHeight={visibleHeight} stageColor={stageColor}></BlockGrid>
+									{goldPopups.map((popup) => (
+									<GoldPopup key={popup.id} x={popup.x} y={popup.y} amount={GOLD_BLOCK_REWARD}></GoldPopup>
+								))}
 							</Animated.View>
 							<NextPiece nextPiece={nextPiece}></NextPiece>
 						</View>
