@@ -36,7 +36,6 @@ describe("좌표표", () => {
     LOBBY_LAYOUT.logo,
     ...LOBBY_LAYOUT.status,
     LOBBY_LAYOUT.settingsButton,
-    ...LOBBY_LAYOUT.sidebar,
     LOBBY_LAYOUT.character,
     LOBBY_LAYOUT.shelf,
     LOBBY_LAYOUT.playButton,
@@ -57,9 +56,12 @@ describe("좌표표", () => {
     expect(centerY(LOBBY_LAYOUT.playButton)).toBe(centerY(LOBBY_LAYOUT.todoButton));
   });
 
-  test("사이드바 버튼 간격은 95", () => {
-    const ys = LOBBY_LAYOUT.sidebar.map((b) => b.y);
-    expect(ys.slice(1).map((y, i) => y - ys[i])).toEqual([95, 95, 95]);
+  test("게임 플레이·To-do 버튼은 같은 크기이고, 고양이 가운데(x 830)를 축으로 간격 40 좌우 대칭", () => {
+    const play = LOBBY_LAYOUT.playButton;
+    const todo = LOBBY_LAYOUT.todoButton;
+    expect([play.width, play.height]).toEqual([todo.width, todo.height]);
+    expect(todo.x - (play.x + play.width)).toBe(40);
+    expect((play.x + todo.x + todo.width) / 2).toBe(830);
   });
 });
 

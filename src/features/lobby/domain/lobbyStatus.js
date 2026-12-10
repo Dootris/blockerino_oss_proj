@@ -24,7 +24,7 @@ export function formatCount(count) {
   return Number.isFinite(count) ? String(count) : EMPTY_VALUE;
 }
 
-// 사이드바 배지: 0이거나 아직 모르면 숨긴다(null), 99 넘으면 "99+"
+// 개수 배지 글자: 0이거나 아직 모르면 숨긴다(null), 99 넘으면 "99+" (로비 사이드바를 없앤 뒤로는 쓰는 곳 없음, 나중에 배지용으로 남겨 둠)
 export function badgeLabel(count) {
   if (!Number.isFinite(count) || count <= 0) return null;
   return count > 99 ? "99+" : String(count);

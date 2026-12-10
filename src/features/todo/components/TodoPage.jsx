@@ -1,7 +1,7 @@
 // src/features/todo/components/TodoPage.jsx
 // Todo 화면 (최상위 RootScreenType.TODO): 로비와 같은 캔버스 + 가운데 큰 패널 하나
 // - 캔버스 처리는 LobbyStage. 상태바·사이드바는 없고, 방 배경은 어둡게 깔아 패널 가장자리에만 보인다
-// - 패널 맨 윗줄(TodoHeader): 홈 아이콘 → 로비 / 탭 3개 / 설정 아이콘 → 설정 오버레이
+// - 패널 맨 윗줄(TodoHeader): 탭 3개 / 오른쪽 끝 닫기(X) → 로비
 // - 패널 안 내용은 TodoScale로 1.25배 크기 (모달은 원래 크기)
 // - 데이터는 src/state/useTodos.js 하나 (할 일·캘린더·트래킹 공통). 여기서는 탭 전환과 메뉴·모달·안내만
 // - 골드는 기존처럼 지급하지만(상점 유지) 이 화면에는 표시하지 않는다
@@ -9,7 +9,6 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAtomValue } from "jotai";
 import { useRootScreen } from "@/src/features/state/useAppState";
-import { useLobbyNavigation } from "@/src/state/useLobby";
 import { useTodoActions, useTodoEventLog, useTodos, useTodosReady } from "@/src/state/useTodos";
 import { completionLogAtom, protectedDaysAtom, useGameLink } from "@/src/state/useGameLink";
 import { inventoryAtom } from "@/src/state/useWallet";
@@ -31,7 +30,6 @@ const EMPTY = [];
 
 export default function TodoPage() {
   const { goLobby } = useRootScreen();
-  const { openSettings } = useLobbyNavigation();
   const [ toast, showToast ] = useLobbyToast();
   const [ tab, setTab ] = useState(TodoTab.TASKS);
   // ⋯ 메뉴: { todo, perms } | null
@@ -114,7 +112,7 @@ export default function TodoPage() {
       <TodoBackdrop />
 
       <Panel box={TODO_LAYOUT.panel}>
-        <TodoHeader tab={tab} onChangeTab={setTab} onHome={goLobby} onSettings={openSettings} />
+        <TodoHeader tab={tab} onChangeTab={setTab} onClose={goLobby} />
         <TodoScale scale={PANEL_SCALE}>
           <View style={s.content}>
             {tab === TodoTab.TASKS && (
