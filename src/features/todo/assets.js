@@ -1,7 +1,7 @@
 // src/features/todo/assets.js
 // Todo 화면 그래픽 에셋 (TODO_ASSETS): 경로는 여기서만 require하고, 컴포넌트는 키로만 참조한다
 // - 원본: assets/images/todo/ (픽셀아트 png, 크기는 주석)
-// - 공통 에셋(로고·상태 칸·사이드바·배지·티켓·달력 아이콘 등)은 LOBBY_ASSETS를 쓴다
+// - 공통 에셋(로고·상태 칸·아이콘 버튼 프레임·티켓·달력 아이콘 등)은 LOBBY_ASSETS를 쓴다
 // - React Native에는 9-slice가 없어서 폭이 바뀌는 패널·할 일 줄·날짜 칸·막대는 View로 그린다
 //   (task_row, panel_main, panel_section은 쓰지 않음)
 export const TODO_ASSETS = {
@@ -31,5 +31,6 @@ export const TODO_ASSETS = {
 		growth: require("../../../assets/images/todo/icon_growth.png"),
 		reward: require("../../../assets/images/todo/icon_reward.png"),
 		target: require("../../../assets/images/todo/icon_target.png"),
+		close: require("../../../assets/images/todo/icon_close.png"), // X (헤더 닫기 버튼)
 	},
 };
