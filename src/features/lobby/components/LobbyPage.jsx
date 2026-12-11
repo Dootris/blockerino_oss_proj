@@ -10,7 +10,9 @@ import { useLobbyMaxDepth, useLobbyNavigation, useRemainingTodos, useSelectedCha
 import { useWeather } from "@/src/state/useWeather";
 import { formatShortDateLabel, toDateKey } from "@/src/shared/utils/date";
 import { pixelColors as C } from "@/src/shared/utils/Color";
-import { CHARACTERS } from "../domain/characters";
+import { CHARACTERS, DEFAULT_CHARACTER_ID, findCharacter } from "../domain/characters";
+import { useOwnedCharacters } from "@/src/state/useOwnedCharacters";
+import { useRewards } from "@/src/state/useRewards";
 import { COLLECTIBLES_COMING_SOON, SHELF_ITEMS } from "../domain/collectibles";
 import CollectibleShelf from "./CollectibleShelf";
 import CharacterDisplay from "./CharacterDisplay";
@@ -23,18 +25,38 @@ import LobbyToast, { useLobbyToast } from "./LobbyToast";
 import ModeSelectModal from "./ModeSelectModal";
 
 export default function LobbyPage() {
-	const { openTodo, startUnlimitMode, openSettings } = useLobbyNavigation();
+	const { openTodo, startUnlimitMode, startStageMode, openSettings } = useLobbyNavigation();
+	const { tickets, spendTicket } = useRewards();
 	const maxDepth = useLobbyMaxDepth();
 	const remainingTodos = useRemainingTodos();
 	const [ toast, showToast ] = useLobbyToast();
 	const [ modeOpen, setModeOpen ] = useState(false);
 	const [ characterOpen, setCharacterOpen ] = useState(false);
 	const [ character, setCharacterId ] = useSelectedCharacter();
+	const { owned, gold, isOwned, buyCharacter } = useOwnedCharacters();
+	const shownCharacter = owned != null && character != null && !isOwned(character.id) ? findCharacter(DEFAULT_CHARACTER_ID) : character;
 	const weatherType = useWeather();
 
 	const handleSelectCharacter = (id) => {
 		setCharacterId(id);
 		setCharacterOpen(false);
+	};
+
+	const handleBuyCharacter = (target) => {
+		const result = buyCharacter(target);
+		if (result === "bought") {
+			showToast(`${target.name} 해금!`);
+			handleSelectCharacter(target.id);
+		}
+	};
+
+	const handleStageMode = () => {
+		if (!spendTicket()) {
+			showToast("할 일을 완료하면 입장권을 받아요");
+			return;
+		}
+		setModeOpen(false);
+		startStageMode();
 	};
 
 	const handleUnlimit = () => {
@@ -49,15 +71,19 @@ export default function LobbyPage() {
 				scale={stage.scale}
 				onClose={() => setModeOpen(false)}
 				onSelectUnlimit={handleUnlimit}
-				onSelectStageMode={() => showToast("스테이지 모드는 준비 중이에요")}
+				tickets={tickets}
+				onSelectStageMode={handleStageMode}
 			/>
 
 			<CharacterSelectModal
 				visible={characterOpen}
 				scale={stage.scale}
 				characters={CHARACTERS}
-				selectedId={character?.id}
+				selectedId={shownCharacter?.id}
+				gold={gold}
+				isOwned={isOwned}
 				onSelect={handleSelectCharacter}
+				onBuy={handleBuyCharacter}
 				onClose={() => setCharacterOpen(false)}
 			/>
 
@@ -72,7 +98,7 @@ export default function LobbyPage() {
 
 			<CollectibleShelf items={SHELF_ITEMS} onPress={() => showToast(COLLECTIBLES_COMING_SOON)} />
 
-			<CharacterDisplay character={character} onPress={() => setCharacterOpen(true)} />
+			<CharacterDisplay character={shownCharacter} onPress={() => setCharacterOpen(true)} />
 
 			<LobbyStatusBar
 				maxDepth={maxDepth}

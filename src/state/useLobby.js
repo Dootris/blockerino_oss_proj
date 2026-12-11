@@ -9,6 +9,7 @@ import { loadLobbyCharacter, saveLobbyCharacter } from "@/src/infrastructure/lob
 import { countRemainingTodos } from "@/src/features/lobby/domain/lobbyStatus";
 import { findCharacter, normalizeCharacterId } from "@/src/features/lobby/domain/characters";
 import { persistedAtom } from "./persistedAtom";
+import { infiniteMineAtom } from "./useInfiniteMine";
 import { toDateKey } from "@/src/shared/utils/date";
 import {
 	GameModeType,
@@ -30,7 +31,7 @@ export function useLobbyNavigation() {
 
 	// 로비 → 무한 모드(Unlimit Mode) = 기존 Classic 게임
 	const startUnlimitMode = () => {
-		startGame(GameModeType.Classic);
+		startGame(GameModeType.Infinite);
 		goPages();
 	};
 
@@ -39,17 +40,25 @@ export function useLobbyNavigation() {
 		if (!appState.containsState(MenuStateType.OPTIONS)) appendAppState(MenuStateType.OPTIONS);
 	};
 
-	return { openTodo, startUnlimitMode, openSettings };
+	const startStageMode = () => {
+		startGame(GameModeType.Stage);
+		goPages();
+	};
+
+	return { openTodo, startUnlimitMode, startStageMode, openSettings };
 }
 
 // ── 상태바 값 ───────────────────────────────────────────────
 
-// 누적 채굴 깊이(m). 게임이 아직 깊이를 저장하지 않아서 항상 null("-" 표시)
-// 게임 쪽에서 최고 깊이를 저장하게 되면 이 atom을 그 값과 연결하면 된다
-export const maxDepthAtom = atom(null);
-
 export function useLobbyMaxDepth() {
-	return useAtomValue(maxDepthAtom);
+	const mine = useAtomValue(infiniteMineAtom);
+	if (mine == null) {
+		return null;
+	}
+	if (mine.board == null) {
+		return 0;
+	}
+	return mine.depth;
 }
 
 // 오늘 남은 할 일 개수. 불러오기 전에는 null

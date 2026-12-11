@@ -11,6 +11,8 @@ export const MenuStateType = {
 export const GameModeType = {
 	Classic: 'classic',
 	Chaos: 'chaos',
+	Stage: 'stage',
+	Infinite: 'infinite',
 };
 
 export class AppState {

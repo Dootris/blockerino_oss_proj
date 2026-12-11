@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated, { runOnJS, useAnimatedStyle } from "react-native-reanimated";
 import { pixelColors as C } from "@/src/shared/utils/Color";
 
-export default function HandPieces({ hand }) {
+export default function HandPieces({ hand, extraCount, message }) {
 	const handSize = hand.value.length;
 	const handPieces = [];
 	for (let i = 0; i < handSize; i++) {
@@ -112,9 +112,11 @@ export default function HandPieces({ hand }) {
 	}
 
 		return (
-		<View style={styles.bag}>
+		<View style={[styles.bag, { width: Math.max(240, handSize * HAND_BLOCK_SIZE * 5 + 40) }]}>
 			<Text style={styles.bagLabel}>BAG</Text>
-			<View style={styles.hand}>{handPieces}</View>
+			{extraCount > 0 && <Text style={styles.extraText}>+{extraCount}개</Text>}
+			<View style={[styles.hand, { width: handSize * HAND_BLOCK_SIZE * 5 }]}>{handPieces}</View>
+			{message != null && <Text style={styles.message}>{message}</Text>}
 		</View>
 	);
 }
@@ -176,7 +178,23 @@ const styles = StyleSheet.create({
 		fontFamily: 'Silkscreen',
 		fontSize: 11,
 	},
+	extraText: {
+		position: 'absolute',
+		top: 4,
+		right: 8,
+		color: C.gold,
+		fontFamily: 'Silkscreen',
+		fontSize: 13,
+	},
+	message: {
+		position: 'absolute',
+		color: C.text,
+		fontSize: 15,
+		fontWeight: '900',
+		textAlign: 'center',
+	},
 	hand: {
+			flexDirection: 'row',
 		justifyContent: 'center',
 		alignItems: 'center',
 		width: HAND_BLOCK_SIZE * 5,

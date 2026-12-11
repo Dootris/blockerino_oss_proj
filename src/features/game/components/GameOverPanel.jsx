@@ -1,10 +1,22 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
-import { usePages } from "@/src/features/state/useAppState";
+import { GameModeType, usePages } from "@/src/features/state/useAppState";
+import { useRewards } from "@/src/state/useRewards";
 import { pixelColors as C } from "@/src/shared/utils/Color";
 
 export default function GameOverPanel({ result, gameMode }) {
 	const { startGame, quitGame } = usePages();
+
+	const { tickets, spendTicket } = useRewards();
+	const needTicket = gameMode === GameModeType.Stage;
+	const canRetry = !needTicket || tickets > 0;
+
+	const handleRetry = () => {
+		if (needTicket && !spendTicket()) {
+			return;
+		}
+		startGame(gameMode);
+	};
 
 	return (
 		<Animated.View entering={FadeIn.duration(300)} style={styles.overlay}>
@@ -13,8 +25,8 @@ export default function GameOverPanel({ result, gameMode }) {
 				<Text style={styles.reason}>{result.reason}</Text>
 				<Text style={styles.info}>깊이 {result.depth}m · 점수 {result.score}</Text>
 				<View style={styles.buttons}>
-					<Pressable style={[styles.button, styles.retryButton]} onPress={() => startGame(gameMode)}>
-						<Text style={styles.buttonText}>다시 하기</Text>
+					<Pressable style={[styles.button, canRetry && styles.retryButton]} onPress={handleRetry} disabled={!canRetry}>
+						<Text style={styles.buttonText}>{needTicket ? (canRetry ? `다시 하기 (입장권 ${tickets})` : "입장권 없음") : "다시 하기"}</Text>
 					</Pressable>
 					<Pressable style={styles.button} onPress={quitGame}>
 						<Text style={styles.buttonText}>그만하기</Text>

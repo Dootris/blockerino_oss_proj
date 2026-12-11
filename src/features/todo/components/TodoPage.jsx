@@ -55,7 +55,8 @@ export default function TodoPage() {
     const result = actions.toggle(todo.id, viewDate);
     if (!result || !result.completed) return;
     const doneKey = toDateKey(result.completedAt);
-    if (doneKey === todayKey) showToast(`완료! 오늘 ${result.completionLog[todayKey] ?? 1}개 해냈어요`);
+    if (result.rewardGiven) showToast(`완료! 입장권 +1 · 블록 +1`);
+    else if (doneKey === todayKey) showToast(`완료! 오늘 ${result.completionLog[todayKey] ?? 1}개 해냈어요`);
     else showToast("어제 완료로 기록했어요 (연속 달성 반영)");
   };
 

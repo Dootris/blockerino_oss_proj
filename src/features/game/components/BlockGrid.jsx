@@ -87,7 +87,7 @@ function createBlockStyle(x, y, board, visibleHeight) {
                 withDelay(downwardDelay, withTiming(0, { duration: step }))
             )
 		);
-    }, [board.value[y][x].blockType]);
+	}, []);
 
     const animatedStyle = useAnimatedStyle(() => {
         const block = board.value[y][x];
