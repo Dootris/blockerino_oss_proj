@@ -10,7 +10,8 @@ import { useLobbyMaxDepth, useLobbyNavigation, useRemainingTodos, useSelectedCha
 import { useWeather } from "@/src/state/useWeather";
 import { formatShortDateLabel, toDateKey } from "@/src/shared/utils/date";
 import { pixelColors as C } from "@/src/shared/utils/Color";
-import { CHARACTERS } from "../domain/characters";
+import { CHARACTERS, DEFAULT_CHARACTER_ID, findCharacter } from "../domain/characters";
+import { useOwnedCharacters } from "@/src/state/useOwnedCharacters";
 import { COLLECTIBLES_COMING_SOON, SHELF_ITEMS } from "../domain/collectibles";
 import CollectibleShelf from "./CollectibleShelf";
 import CharacterDisplay from "./CharacterDisplay";
@@ -30,11 +31,21 @@ export default function LobbyPage() {
 	const [ modeOpen, setModeOpen ] = useState(false);
 	const [ characterOpen, setCharacterOpen ] = useState(false);
 	const [ character, setCharacterId ] = useSelectedCharacter();
+	const { owned, gold, isOwned, buyCharacter } = useOwnedCharacters();
+	const shownCharacter = owned != null && character != null && !isOwned(character.id) ? findCharacter(DEFAULT_CHARACTER_ID) : character;
 	const weatherType = useWeather();
 
 	const handleSelectCharacter = (id) => {
 		setCharacterId(id);
 		setCharacterOpen(false);
+	};
+
+	const handleBuyCharacter = (target) => {
+		const result = buyCharacter(target);
+		if (result === "bought") {
+			showToast(`${target.name} 해금!`);
+			handleSelectCharacter(target.id);
+		}
 	};
 
 	const handleUnlimit = () => {
@@ -56,8 +67,11 @@ export default function LobbyPage() {
 				visible={characterOpen}
 				scale={stage.scale}
 				characters={CHARACTERS}
-				selectedId={character?.id}
+				selectedId={shownCharacter?.id}
+				gold={gold}
+				isOwned={isOwned}
 				onSelect={handleSelectCharacter}
+				onBuy={handleBuyCharacter}
 				onClose={() => setCharacterOpen(false)}
 			/>
 
@@ -72,7 +86,7 @@ export default function LobbyPage() {
 
 			<CollectibleShelf items={SHELF_ITEMS} onPress={() => showToast(COLLECTIBLES_COMING_SOON)} />
 
-			<CharacterDisplay character={character} onPress={() => setCharacterOpen(true)} />
+			<CharacterDisplay character={shownCharacter} onPress={() => setCharacterOpen(true)} />
 
 			<LobbyStatusBar
 				maxDepth={maxDepth}
