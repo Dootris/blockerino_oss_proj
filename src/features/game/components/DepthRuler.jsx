@@ -22,7 +22,7 @@ export default function DepthRuler({ dayLog, todayKey }) {
 			flags.push({ key: key, start: start });
 		}
 	}
-	const shownFlags = flags.slice(-MAX_FLAGS);
+	const shownFlags = flags.slice(-MAX_FLAGS).filter((flag) => Math.abs(toY(flag.start) - toY(currentDepth)) >= 16);
 
 	return (
 		<View style={styles.panel}>
