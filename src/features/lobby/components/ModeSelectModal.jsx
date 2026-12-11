@@ -14,7 +14,7 @@ const UNLIMIT_BOX = { x: 44, y: 130, ...BUTTON };
 const STAGE_MODE_BOX = { x: 332, y: 130, ...BUTTON };
 const INNER = { iconX: 26, iconSize: 44, textCenterX: 152, fontSize: 26 };
 
-export default function ModeSelectModal({ visible, scale, onClose, onSelectUnlimit, onSelectStageMode }) {
+export default function ModeSelectModal({ visible, scale, tickets, onClose, onSelectUnlimit, onSelectStageMode }) {
 	return (
 		<LobbyModal visible={visible} title="모드 선택" scale={scale} onClose={onClose}>
 			<PixelImageButton
@@ -28,7 +28,6 @@ export default function ModeSelectModal({ visible, scale, onClose, onSelectUnlim
 			/>
 			<Description box={UNLIMIT_BOX} text={"블록을 놓으며\n끝없이 아래로 채굴해요"} />
 
-			{/* 준비 중: 흐리게 그리지만 눌리게 둔다 (누르면 안내) */}
 			<PixelImageButton
 				source={LOBBY_ASSETS.modeButton}
 				box={STAGE_MODE_BOX}
@@ -36,12 +35,12 @@ export default function ModeSelectModal({ visible, scale, onClose, onSelectUnlim
 				inner={INNER}
 				label="스테이지 모드"
 				tone="dark"
-				dimmed
+				dimmed={tickets <= 0}
 				onPress={onSelectStageMode}
-				accessibilityLabel="스테이지 모드 (준비 중)"
+				accessibilityLabel={`스테이지 모드 (입장권 ${tickets}장)`}
 			>
 				<View style={s.soon} pointerEvents="none">
-					<Text style={s.soonText}>준비 중</Text>
+					<Text style={s.soonText}>입장권 {tickets}장</Text>
 				</View>
 			</PixelImageButton>
 			<Description box={STAGE_MODE_BOX} text={"티켓으로 스테이지에\n도전해요"} />

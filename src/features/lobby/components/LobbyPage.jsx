@@ -12,6 +12,7 @@ import { formatShortDateLabel, toDateKey } from "@/src/shared/utils/date";
 import { pixelColors as C } from "@/src/shared/utils/Color";
 import { CHARACTERS, DEFAULT_CHARACTER_ID, findCharacter } from "../domain/characters";
 import { useOwnedCharacters } from "@/src/state/useOwnedCharacters";
+import { useRewards } from "@/src/state/useRewards";
 import { COLLECTIBLES_COMING_SOON, SHELF_ITEMS } from "../domain/collectibles";
 import CollectibleShelf from "./CollectibleShelf";
 import CharacterDisplay from "./CharacterDisplay";
@@ -24,7 +25,8 @@ import LobbyToast, { useLobbyToast } from "./LobbyToast";
 import ModeSelectModal from "./ModeSelectModal";
 
 export default function LobbyPage() {
-	const { openTodo, startUnlimitMode, openSettings } = useLobbyNavigation();
+	const { openTodo, startUnlimitMode, startStageMode, openSettings } = useLobbyNavigation();
+	const { tickets, spendTicket } = useRewards();
 	const maxDepth = useLobbyMaxDepth();
 	const remainingTodos = useRemainingTodos();
 	const [ toast, showToast ] = useLobbyToast();
@@ -48,6 +50,15 @@ export default function LobbyPage() {
 		}
 	};
 
+	const handleStageMode = () => {
+		if (!spendTicket()) {
+			showToast("할 일을 완료하면 입장권을 받아요");
+			return;
+		}
+		setModeOpen(false);
+		startStageMode();
+	};
+
 	const handleUnlimit = () => {
 		setModeOpen(false);
 		startUnlimitMode();
@@ -60,7 +71,8 @@ export default function LobbyPage() {
 				scale={stage.scale}
 				onClose={() => setModeOpen(false)}
 				onSelectUnlimit={handleUnlimit}
-				onSelectStageMode={() => showToast("스테이지 모드는 준비 중이에요")}
+				tickets={tickets}
+				onSelectStageMode={handleStageMode}
 			/>
 
 			<CharacterSelectModal

@@ -39,7 +39,12 @@ export function useLobbyNavigation() {
 		if (!appState.containsState(MenuStateType.OPTIONS)) appendAppState(MenuStateType.OPTIONS);
 	};
 
-	return { openTodo, startUnlimitMode, openSettings };
+	const startStageMode = () => {
+		startGame(GameModeType.Stage);
+		goPages();
+	};
+
+	return { openTodo, startUnlimitMode, startStageMode, openSettings };
 }
 
 // ── 상태바 값 ───────────────────────────────────────────────

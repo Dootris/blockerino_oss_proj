@@ -36,6 +36,8 @@ import { toDateKey } from "@/src/shared/utils/date";
 import { persistedAtom } from "./persistedAtom";
 import { completionLogAtom, protectedDaysAtom } from "./useGameLink";
 import { earnLogAtom, inventoryAtom } from "./useWallet";
+import { rewardAtom } from "./useRewards";
+import { canGetTodoReward, giveTodoReward } from "@/src/features/game/domain/todoReward";
 
 const todayKeyNow = () => toDateKey(Date.now());
 
@@ -71,7 +73,8 @@ export const todosReadyAtom = atom(
     get(todosAtom) != null &&
     get(todoEventLogAtom) != null &&
     get(completionLogAtom) != null &&
-    get(earnLogAtom) != null
+    get(earnLogAtom) != null &&
+    get(rewardAtom) != null
 );
 
 function setCompletionLog(set, log) {
@@ -87,6 +90,7 @@ const toggleTodoAtom = atom(null, (get, set, { id, viewDate }) => {
   const todayKey = toDateKey(now);
   if (!viewPermissions(dateViewMode(viewDate, todayKey)).canCheck) return null;
   const earnLog = get(earnLogAtom);
+  const todoBefore = get(todosAtom).find((t) => t.id === id);
   const result = applyToggle(
     { todos: get(todosAtom), completionLog: get(completionLogAtom), earnLog, eventLog: get(todoEventLogAtom) },
     id,
@@ -94,6 +98,15 @@ const toggleTodoAtom = atom(null, (get, set, { id, viewDate }) => {
     todayKey,
     now
   );
+
+    const rewards = get(rewardAtom);
+  result.rewardGiven = false;
+  if (todoBefore != null && canGetTodoReward(todoBefore, rewards.log, result.completedAt, todayKey)) {
+    result.todos = result.todos.map((t) => (t.id === id ? { ...t, blockRewarded: true } : t));
+    set(rewardAtom, giveTodoReward(rewards, todayKey));
+    result.rewardGiven = true;
+  }
+
   if (!result) return null;
   set(todosAtom, result.todos);
   setCompletionLog(set, result.completionLog);
