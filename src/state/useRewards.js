@@ -3,6 +3,7 @@ import { loadRewards, saveRewards } from "@/src/infrastructure/rewardStorage";
 import { persistedAtom } from "./persistedAtom";
 
 const STARTING_TICKETS = 2;
+const STARTING_BLOCKS = 10;
 
 function toCount(value) {
 	if (typeof value === "number" && value >= 0) {
@@ -13,7 +14,7 @@ function toCount(value) {
 
 function normalizeRewards(raw) {
 	if (raw == null || typeof raw !== "object") {
-        return { tickets: STARTING_TICKETS, blocks: 0, log: {} };
+        return { tickets: STARTING_TICKETS, blocks: STARTING_BLOCKS, log: {} };
 	}
 	return {
 		tickets: toCount(raw.tickets),
@@ -43,6 +44,7 @@ export function useRewards() {
 		loaded: rewards != null,
 		tickets: rewards?.tickets ?? 0,
 		blocks: rewards?.blocks ?? 0,
+		log: rewards?.log ?? {},
 		spendTicket,
 		spendBlock,
 	};

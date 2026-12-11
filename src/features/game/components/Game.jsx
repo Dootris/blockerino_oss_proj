@@ -10,6 +10,10 @@ import { StatsGameHud, StickyGameHud } from '@/src/features/game/components/Game
 import BlockGrid from '@/src/features/game/components/BlockGrid';
 import { createRandomHand, fillBag, fitPieceHeight, rerollBag } from '@/src/features/game/domain/Hand';
 import { getModeRules } from '@/src/features/game/domain/modeRules';
+import { recordDepth, startDay } from '@/src/features/game/domain/dayLog';
+import { toDateKey } from '@/src/shared/utils/date';
+import DepthRuler from '@/src/features/game/components/DepthRuler';
+import InfiniteSummary, { SUMMARY_TIME } from '@/src/features/game/components/InfiniteSummary';
 import { useRewards } from '@/src/state/useRewards';
 import { useInfiniteMine } from '@/src/state/useInfiniteMine';
 import HandPieces from '@/src/features/game/components/HandPieces';
@@ -75,7 +79,7 @@ export const Game = (({gameMode, saved}) => {
 	const boardHeight = gameMode == GameModeType.Chaos ? 16 : 14;
 	const rules = getModeRules(gameMode);
 	const savedMine = rules.saveBoard && saved != null && saved.board != null ? saved : null;
-	const { blocks, spendBlock } = useRewards();
+	const { blocks, spendBlock, log: rewardLog } = useRewards();
 	const { saveMine } = useInfiniteMine();
 	const blocksRef = useRef(blocks);
 	blocksRef.current = blocks;
@@ -98,6 +102,16 @@ export const Game = (({gameMode, saved}) => {
 	const [goldPopups, setGoldPopups] = useState([]);
 	const { addGold } = useGold();
 	const [stuck, setStuck] = useState(false);
+		const todayKey = toDateKey(Date.now());
+	const [dayLog, setDayLog] = useState(() => startDay(savedMine ? savedMine.dayLog : null, todayKey, savedMine ? savedMine.depth : 0));
+	const dayLogRef = useRef(dayLog);
+	const [showSummary, setShowSummary] = useState(rules.saveBoard);
+
+	useEffect(() => {
+		if (rules.saveBoard) {
+			setTimeout(() => setShowSummary(false), SUMMARY_TIME);
+		}
+	}, []);
 	const pendingStage = useRef(null);
 	const shakeX = useSharedValue(0);
 	const stageColor = useSharedValue(Math.min(getStage(depth.value) - 1, STAGE_COLORS.length - 1));
@@ -135,12 +149,17 @@ export const Game = (({gameMode, saved}) => {
 	};
 
 	const saveProgress = () => {
+		const newLog = recordDepth(dayLogRef.current, toDateKey(Date.now()), depth.value);
+		dayLogRef.current = newLog;
+		setDayLog(newLog);
+
 		saveMine({
 			board: board.value,
 			visibleHeight: visibleHeight.value,
 			depth: depth.value,
 			score: score.value,
 			hand: hand.value,
+			dayLog: newLog,
 		});
 	};
 
@@ -380,6 +399,7 @@ export const Game = (({gameMode, saved}) => {
 								))}
 							</Animated.View>
 							{rules.showNext && <NextPiece nextPiece={nextPiece}></NextPiece>}
+							{rules.saveBoard && <DepthRuler dayLog={dayLog} todayKey={todayKey}></DepthRuler>}
 						</View>
 						<HandPieces
 							hand={hand}
@@ -397,6 +417,7 @@ export const Game = (({gameMode, saved}) => {
 						)}
 					</DndProvider>
 					{bannerStage != null && <StageBanner stage={bannerStage}></StageBanner>}
+					{showSummary && <InfiniteSummary dayLog={dayLog} todayKey={todayKey} todayBlocks={rewardLog[todayKey] ?? 0} blocks={blocks}></InfiniteSummary>}
 					{gameOver != null && <GameOverPanel result={gameOver} gameMode={gameMode}></GameOverPanel>}
 				</Animated.View>
 			</GestureHandlerRootView>
