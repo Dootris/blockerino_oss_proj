@@ -30,7 +30,7 @@ export function useLobbyNavigation() {
 
 	// 로비 → 무한 모드(Unlimit Mode) = 기존 Classic 게임
 	const startUnlimitMode = () => {
-		startGame(GameModeType.Classic);
+		startGame(GameModeType.Infinite);
 		goPages();
 	};
 

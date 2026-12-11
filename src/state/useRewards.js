@@ -35,9 +35,15 @@ export function useRewards() {
 		return true;
 	};
 
+	const spendBlock = () => {
+		setRewards((prev) => ({ ...prev, blocks: Math.max(0, prev.blocks - 1) }));
+	};
+
 	return {
+		loaded: rewards != null,
 		tickets: rewards?.tickets ?? 0,
 		blocks: rewards?.blocks ?? 0,
 		spendTicket,
+		spendBlock,
 	};
 }

@@ -11,7 +11,7 @@ import { goldAtom } from "@/src/state/useGold";
 const comboBarGoodColor = colorToHex({r: 0, g: 255, b: 0});
 const comboBarBadColor = colorToHex({r: 255, g: 51, b: 51});
 
-export function StatsGameHud({ score, combo, lastBrokenLine, hand, depth}) {
+export function StatsGameHud({ score, combo, lastBrokenLine, hand, depth, showPush }) {
 	const [scoreText, setScoreText] = useState("0");
 	const scoreAnimValue = useSharedValue(0); // stores the score, used to interpolate the number for animation
 	const [depthText, setDepthText] = useState("0");
@@ -50,12 +50,12 @@ export function StatsGameHud({ score, combo, lastBrokenLine, hand, depth}) {
 				}}>{scoreText}</Text>
 				<Text style={styles.depthText}>STAGE {getStage(Number(depthText))} · 깊이 {depthText}m · <Text style={styles.goldText}>{gold ?? 0}G</Text></Text>
 			</View>
-			<ComboBar lastBrokenLine={lastBrokenLine} handSize={COMBO_WINDOW}></ComboBar>
+			<ComboBar lastBrokenLine={lastBrokenLine} handSize={COMBO_WINDOW} showPush={showPush}></ComboBar>
 		</View>
 	</>
 };
 
-function ComboBar({ lastBrokenLine, handSize }) {
+function ComboBar({ lastBrokenLine, handSize, showPush }) {
 	const fillPercentage = useSharedValue(100);
 	const [pushLeft, setPushLeft] = useState(handSize);
 	
@@ -88,7 +88,7 @@ function ComboBar({ lastBrokenLine, handSize }) {
 			<View style={styles.comboBarParent}>
 				<Animated.View style={[styles.comboBar, animatedStyle]} />
 			</View>
-			<Text style={styles.pushText}>지형 밀림까지 {pushLeft}턴</Text>
+			{showPush && <Text style={styles.pushText}>지형 밀림까지 {pushLeft}턴</Text>}
 		</View>
 	);
 };

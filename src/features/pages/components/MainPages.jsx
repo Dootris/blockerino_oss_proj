@@ -10,8 +10,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Game from "@/src/features/game/components/Game";
 import GameStartPanel from "@/src/features/game/components/GameStartPanel";
+import InfiniteGame from "@/src/features/game/components/InfiniteGame";
 import ShopScreen from "@/src/features/shop/components/ShopScreen";
-import { MenuStateType, PAGES, PageType, useAppState, usePages, useRootScreen } from "@/src/features/state/useAppState";
+import { GameModeType, MenuStateType, PAGES, PageType, useAppState, usePages, useRootScreen } from "@/src/features/state/useAppState";
 import { useEquippedSkin, useWallet } from "@/src/state/useWallet";
 import { AppHeader, SurfaceStrip, TabBar } from "@/src/shared/components/PixelLayout";
 import { pixelColors as C } from "@/src/shared/utils/Color";
@@ -102,7 +103,11 @@ export default function MainPages() {
 					>
 						<View style={[pageStyle, s.gamePage]}>
 							{gameMode ? (
-								<Game key={gameSession} gameMode={gameMode} />
+								gameMode === GameModeType.Infinite ? (
+									<InfiniteGame key={gameSession} />
+								) : (
+									<Game key={gameSession} gameMode={gameMode} />
+								)
 							) : (
 								<GameStartPanel onStart={startGame} />
 							)}
