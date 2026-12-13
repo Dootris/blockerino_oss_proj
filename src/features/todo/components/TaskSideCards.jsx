@@ -2,7 +2,7 @@
 // 할 일 탭 왼쪽 카드 3장 (panel_card 320×180 비율 그대로 375×210, 패널 배율 1.25)
 // - 날짜 카드: ‹ 날짜 › + 오늘 버튼
 // - 진행도: 그 날 완료 / 전체 + 진행 바 (progress_* 에셋)
-// - 완료 보상: 블록·티켓 아이콘 + "보상 규칙 준비 중" + 오늘 완료한 S/M/L 개수 (블록·티켓 수량은 표시하지 않음)
+// - 완료 보상: 블록·티켓 아이콘 + 보상 규칙 안내("할 일 1개 완료 = 블록 + 티켓 1장", 카드 폭에 맞춰 두 줄) + 오늘 완료한 S/M/L 개수
 import { StyleSheet, Text, View } from "react-native";
 import { todoColors as T } from "@/src/shared/utils/Color";
 import { formatShortDateLabel } from "@/src/shared/utils/date";
@@ -78,7 +78,10 @@ export function RewardCard({ sizes }) {
         <PixelImage source={LOBBY_ASSETS.icons.ticket} width={ICON} height={ICON} />
         <Text style={ui.text}>완료 보상</Text>
       </View>
-      <Text style={s.pending}>보상 규칙 준비 중</Text>
+      {/* 한 줄로는 카드 폭을 넘어서 "=" 뒤에서 나눈다 */}
+      <Text style={s.rule} accessibilityLabel="할 일 1개 완료하면 블록과 티켓 1장">
+        {"할 일 1개 완료 =\n블록 + 티켓 1장"}
+      </Text>
       <View style={s.sizeRow} accessibilityLabel={`오늘 완료 S ${sizes.S}개, M ${sizes.M}개, L ${sizes.L}개`}>
         <Text style={ui.small}>오늘 완료</Text>
         {total === 0 ? (
@@ -102,7 +105,7 @@ const s = StyleSheet.create({
   headRow: { flexDirection: "row", alignItems: "center", gap: px(8) },
   big: { fontSize: px(34), fontWeight: "900", color: T.ink, textAlign: "right", marginVertical: px(4) },
   barInner: { position: "absolute", left: BAR_PAD, top: BAR_PAD_Y },
-  pending: { fontSize: FONT.body, fontWeight: "900", color: T.accent, marginTop: px(8) },
+  rule: { fontSize: FONT.body, lineHeight: Math.round(FONT.body * 1.2), fontWeight: "900", color: T.accent, marginTop: px(6) },
   sizeRow: { flexDirection: "row", alignItems: "center", gap: px(6), marginTop: px(10) },
   sizeItem: { flexDirection: "row", alignItems: "center", gap: 2 },
 });
