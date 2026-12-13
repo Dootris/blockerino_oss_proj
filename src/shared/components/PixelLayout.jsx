@@ -1,5 +1,5 @@
-// 페이지 공용 레이아웃 조각: 타일 이미지, 헤더, 지표면 띠, 하단 탭바
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+// 페이지 공용 레이아웃 조각: 타일 이미지, 헤더, 지표면 띠
+import { Image, StyleSheet, Text, View } from "react-native";
 import { pixelColors as C } from "@/src/shared/utils/Color";
 import PixelImage from "@/src/features/lobby/components/PixelImage";
 import { LOBBY_ASSETS } from "@/src/features/lobby/assets";
@@ -51,34 +51,6 @@ export function Stat({ label, value, unit, valueColor }) {
 	);
 }
 
-// 하단 탭 (세 페이지 공통): game / todo / shop
-export function TabBar({ active, onNavigate }) {
-	const tabs = [
-		{ key: "game", label: "게임", icon: TILE.stone },
-		{ key: "todo", label: "TODO", icon: TILE.gold },
-		{ key: "shop", label: "상점", icon: TILE.grass },
-	];
-	return (
-		<View style={s.tabBar}>
-			{tabs.map((tab) => {
-				const isActive = tab.key === active;
-				return (
-					<Pressable
-						key={tab.key}
-						style={[s.tab, isActive && s.tabActive]}
-						onPress={() => onNavigate?.(tab.key)}
-						accessibilityRole="tab"
-						accessibilityState={{ selected: isActive }}
-					>
-						<Image source={tab.icon} style={s.tabIcon} />
-						<Text style={[s.tabText, isActive && s.tabTextActive]}>{tab.label}</Text>
-					</Pressable>
-				);
-			})}
-		</View>
-	);
-}
-
 const s = StyleSheet.create({
 	header: {
 		height: 64,
@@ -105,29 +77,4 @@ const s = StyleSheet.create({
 	statLabel: { fontSize: 12, color: C.sub },
 	statValue: { fontSize: 22, fontWeight: "900", color: C.text },
 	statUnit: { fontSize: 14, fontWeight: "700" },
-
-	tabBar: {
-		flexDirection: "row",
-		gap: 10,
-		paddingHorizontal: 12,
-		paddingVertical: 8,
-		backgroundColor: C.headerBg,
-		borderTopWidth: 3,
-		borderColor: C.woodDark,
-	},
-	tab: {
-		flex: 1,
-		height: 48,
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 8,
-		backgroundColor: C.woodMid,
-		borderWidth: 3,
-		borderColor: C.woodDark,
-	},
-	tabActive: { backgroundColor: C.gold },
-	tabIcon: { width: 26, height: 26 },
-	tabText: { fontSize: 17, fontWeight: "900", color: C.text },
-	tabTextActive: { color: C.textDark },
 });

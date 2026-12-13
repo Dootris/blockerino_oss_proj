@@ -1,114 +1,40 @@
 // src/features/pages/components/MainPages.jsx
-// 게임·상점 화면: [게임] [상점] 두 페이지를 가로로 나열하고 좌우 스와이프·하단 탭바로 이동
-// - 탭바의 TODO 버튼은 최상위 Todo 화면(RootScreenType.TODO)으로 이동한다
-// - 가로 ScrollView + pagingEnabled (웹에서는 CSS scroll-snap으로 동작)
-// - 게임 페이지에서는 스와이프를 끈다 (블럭 드래그와 충돌). 나갈 때는 하단 탭바로만
-// - 페이지를 벗어나도 Game은 언마운트하지 않는다 (진행 중인 판 유지)
-// - 공통 헤더(로비 로고 + 홈 버튼) / 지표면 띠 / 하단 탭바는 여기서 한 번만 그린다
+// 게임 화면: 헤더 아래를 게임 페이지가 끝까지 채운다
+// - 이번 버전에서는 상점 페이지와 하단 탭바(게임 / TODO / 상점)를 뺐다. 가로 스와이프도 없다
+//   ShopScreen·RecordScreen 파일은 나중에 다시 붙일 수 있게 남겨 둔다
+// - 로비·Todo가 떠 있어도 Game은 언마운트하지 않는다 (진행 중인 판 유지, app/index.jsx)
+// - 공통 헤더(로비 로고 + 홈 버튼)는 여기서 한 번만 그린다
 //   홈 버튼은 로비로 바로 돌아간다. 게임 내 설정은 게임판 옆 톱니바퀴(GameHud)로 연다
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Game from "@/src/features/game/components/Game";
 import GameStartPanel from "@/src/features/game/components/GameStartPanel";
 import InfiniteGame from "@/src/features/game/components/InfiniteGame";
-import ShopScreen from "@/src/features/shop/components/ShopScreen";
-import { GameModeType, PAGES, PageType, usePages, useRootScreen } from "@/src/features/state/useAppState";
-import { useEquippedSkin } from "@/src/state/useWallet";
+import { GameModeType, usePages, useRootScreen } from "@/src/features/state/useAppState";
 import PixelImage from "@/src/features/lobby/components/PixelImage";
 import { LOBBY_ASSETS } from "@/src/features/lobby/assets";
-import { AppHeader, SurfaceStrip, TabBar } from "@/src/shared/components/PixelLayout";
+import { AppHeader } from "@/src/shared/components/PixelLayout";
 import { pixelColors as C } from "@/src/shared/utils/Color";
 
-// 스크롤이 멈췄다고 보는 시간 (onMomentumScrollEnd가 웹에서 안 와서 onScroll + 타이머로 판정)
-const SCROLL_SETTLE_MS = 120;
-
 export default function MainPages() {
-	const { page, setPage, gameMode, gameSession, startGame } = usePages();
-	const { goLobby, goTodo } = useRootScreen();
-	const skin = useEquippedSkin();
-
-	const scrollRef = useRef(null);
-	const settleTimer = useRef(null);
-	const [size, setSize] = useState({ width: 0, height: 0 });
-	const [ready, setReady] = useState(false);
-	const index = Math.max(0, PAGES.indexOf(page));
-	const isGame = page === PageType.GAME;
-
-	// 페이지가 바뀌면(탭바·게임 시작/종료) 그 위치로 스크롤
-	// 처음 한 번은 애니메이션 없이 현재 페이지 위치로 맞춘 다음 보여준다
-	// 게임 페이지로 갈 때는 애니메이션 없이 이동: 게임 페이지는 스크롤을 꺼서(웹은 overflow: hidden)
-	// 부드러운 스크롤이 중간에 멈춰 두 페이지에 걸쳐 보이는 문제가 있었다
-	useLayoutEffect(() => {
-		if (size.width === 0) return;
-		scrollRef.current?.scrollTo({ x: index * size.width, y: 0, animated: ready && !isGame });
-		if (!ready) setReady(true);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [index, size.width]);
-
-	useEffect(() => () => settleTimer.current && clearTimeout(settleTimer.current), []);
-
-	// 스와이프가 멈추면 가장 가까운 페이지를 현재 페이지로
-	const handleScroll = (e) => {
-		if (size.width === 0) return;
-		const x = e.nativeEvent.contentOffset.x;
-		if (settleTimer.current) clearTimeout(settleTimer.current);
-		settleTimer.current = setTimeout(() => {
-			const next = PAGES[Math.min(PAGES.length - 1, Math.max(0, Math.round(x / size.width)))];
-			if (next !== page) setPage(next);
-		}, SCROLL_SETTLE_MS);
-	};
-
-	const handleLayout = (e) => {
-		const { width, height } = e.nativeEvent.layout;
-		if (width !== size.width || height !== size.height) setSize({ width, height });
-	};
-
-	const pageStyle = { width: size.width, height: size.height };
-
-	// 탭바: TODO는 페이지가 아니라 Todo 화면으로 이동
-	const handleNavigate = (key) => {
-		if (key === PageType.TODO) goTodo();
-		else setPage(key);
-	};
+	const { gameMode, gameSession, startGame } = usePages();
+	const { goLobby } = useRootScreen();
 
 	return (
 		<View style={s.screen}>
 			<AppHeader right={<HeaderButton label="홈" icon={LOBBY_ASSETS.icons.home} onPress={goLobby} />} />
-			{/* 게임 페이지는 판이 세로로 길어서 지표면 띠를 숨긴다 */}
-			{!isGame && <SurfaceStrip skin={skin} />}
 
-			<View style={s.pager} onLayout={handleLayout}>
-				{size.width > 0 && (
-					<ScrollView
-						ref={scrollRef}
-						horizontal
-						pagingEnabled
-						scrollEnabled={!isGame}
-						showsHorizontalScrollIndicator={false}
-						onScroll={handleScroll}
-						scrollEventThrottle={32}
-						keyboardShouldPersistTaps="handled"
-						style={[s.scroll, !ready && s.hidden]}
-					>
-						<View style={[pageStyle, s.gamePage]}>
-							{gameMode ? (
-								gameMode === GameModeType.Infinite ? (
-									<InfiniteGame key={gameSession} />
-								) : (
-									<Game key={gameSession} gameMode={gameMode} />
-								)
-							) : (
-								<GameStartPanel onStart={startGame} />
-							)}
-						</View>
-						<View style={pageStyle}>
-							<ShopScreen />
-						</View>
-					</ScrollView>
+			<View style={s.gamePage}>
+				{gameMode ? (
+					gameMode === GameModeType.Infinite ? (
+						<InfiniteGame key={gameSession} />
+					) : (
+						<Game key={gameSession} gameMode={gameMode} />
+					)
+				) : (
+					<GameStartPanel onStart={startGame} />
 				)}
 			</View>
-
-			<TabBar active={page} onNavigate={handleNavigate} />
 		</View>
 	);
 }
@@ -136,8 +62,5 @@ const s = StyleSheet.create({
 	},
 	headerButtonText: { fontSize: 14, fontWeight: "900", color: C.text },
 	screen: { flex: 1, width: "100%", height: "100%", backgroundColor: C.bg },
-	pager: { flex: 1, overflow: "hidden" },
-	scroll: { flex: 1 },
-	hidden: { opacity: 0 },
-	gamePage: { backgroundColor: "rgba(0, 0, 0, 0.4)" },
+	gamePage: { flex: 1, overflow: "hidden", backgroundColor: "rgba(0, 0, 0, 0.4)" },
 });
