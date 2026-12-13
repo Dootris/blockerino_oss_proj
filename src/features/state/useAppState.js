@@ -93,8 +93,8 @@ export function useSetAppState() {
 }
 
 // ── 페이지 전환 (게임 / 상점) ─────────────────────────────
-// 두 페이지를 가로로 나열해 스와이프·하단 탭바로 오간다.
-// TODO는 페이지가 아니라 최상위 화면(RootScreenType.TODO)이다. PageType.TODO는 탭바 버튼 키로만 쓴다.
+// 이번 버전에서는 게임 페이지만 보인다 (상점 페이지·하단 탭바·가로 스와이프는 뺐다, MainPages.jsx).
+// SHOP·TODO 키는 상점·탭바를 다시 붙일 때를 위해 남겨 둔다. TODO는 페이지가 아니라 최상위 화면(RootScreenType.TODO)이다.
 // 위의 AppState 스택은 기록·설정·최고 기록처럼 페이지 위에 겹치는 화면에만 쓴다 (맨 아래는 MENU = 페이지).
 
 export const PageType = {
@@ -102,9 +102,6 @@ export const PageType = {
 	TODO: 'todo',
 	SHOP: 'shop',
 };
-
-// 가로 배치 순서
-export const PAGES = [PageType.GAME, PageType.SHOP];
 
 // ── 최상위 화면 (메인 로비 / Todo / 페이지) ───────────────────────────
 // 앱은 메인 로비로 시작한다. TODO면 Todo 화면(할 일·캘린더·트래킹), PAGES면 위의 게임·상점 페이지가 보인다.
