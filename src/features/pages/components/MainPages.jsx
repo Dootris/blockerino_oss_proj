@@ -4,16 +4,18 @@
 // - 가로 ScrollView + pagingEnabled (웹에서는 CSS scroll-snap으로 동작)
 // - 게임 페이지에서는 스와이프를 끈다 (블럭 드래그와 충돌). 나갈 때는 하단 탭바로만
 // - 페이지를 벗어나도 Game은 언마운트하지 않는다 (진행 중인 판 유지)
-// - 공통 헤더(로고 + 보유 골드 + 기록·설정 버튼) / 지표면 띠 / 하단 탭바는 여기서 한 번만 그린다
-//   기록·설정은 AppState 스택에 올려 페이지 위에 띄운다 (app/index.jsx가 그림)
+// - 공통 헤더(로비 로고 + 홈 버튼) / 지표면 띠 / 하단 탭바는 여기서 한 번만 그린다
+//   홈 버튼은 로비로 바로 돌아간다. 게임 내 설정은 게임판 옆 톱니바퀴(GameHud)로 연다
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Game from "@/src/features/game/components/Game";
 import GameStartPanel from "@/src/features/game/components/GameStartPanel";
 import InfiniteGame from "@/src/features/game/components/InfiniteGame";
 import ShopScreen from "@/src/features/shop/components/ShopScreen";
-import { GameModeType, MenuStateType, PAGES, PageType, useAppState, usePages, useRootScreen } from "@/src/features/state/useAppState";
-import { useEquippedSkin, useWallet } from "@/src/state/useWallet";
+import { GameModeType, PAGES, PageType, usePages, useRootScreen } from "@/src/features/state/useAppState";
+import { useEquippedSkin } from "@/src/state/useWallet";
+import PixelImage from "@/src/features/lobby/components/PixelImage";
+import { LOBBY_ASSETS } from "@/src/features/lobby/assets";
 import { AppHeader, SurfaceStrip, TabBar } from "@/src/shared/components/PixelLayout";
 import { pixelColors as C } from "@/src/shared/utils/Color";
 
@@ -22,20 +24,7 @@ const SCROLL_SETTLE_MS = 120;
 
 export default function MainPages() {
 	const { page, setPage, gameMode, gameSession, startGame } = usePages();
-	const [ appState, , appendAppState ] = useAppState();
-	// 이미 떠 있으면 다시 쌓지 않음
-	const openOverlay = (type) => {
-		if (!appState.containsState(type)) appendAppState(type);
-	};
 	const { goLobby, goTodo } = useRootScreen();
-	const headerRight = (
-		<>
-			<HeaderButton label="로비" onPress={goLobby} />
-			<HeaderButton label="기록" onPress={() => openOverlay(MenuStateType.RECORD)} />
-			<HeaderButton label="설정" onPress={() => openOverlay(MenuStateType.OPTIONS)} />
-		</>
-	);
-	const { balance } = useWallet();
 	const skin = useEquippedSkin();
 
 	const scrollRef = useRef(null);
@@ -84,7 +73,7 @@ export default function MainPages() {
 
 	return (
 		<View style={s.screen}>
-			<AppHeader badgeLabel="보유 골드" badgeValue={balance == null ? "-" : `${balance}G`} right={headerRight} />
+			<AppHeader right={<HeaderButton label="홈" icon={LOBBY_ASSETS.icons.home} onPress={goLobby} />} />
 			{/* 게임 페이지는 판이 세로로 길어서 지표면 띠를 숨긴다 */}
 			{!isGame && <SurfaceStrip skin={skin} />}
 
@@ -124,9 +113,10 @@ export default function MainPages() {
 	);
 }
 
-function HeaderButton({ label, onPress }) {
+function HeaderButton({ label, icon, onPress }) {
 	return (
 		<Pressable style={s.headerButton} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+			{icon && <PixelImage source={icon} width={24} height={24} />}
 			<Text style={s.headerButtonText}>{label}</Text>
 		</Pressable>
 	);
@@ -139,7 +129,10 @@ const s = StyleSheet.create({
 		backgroundColor: C.woodMid,
 		borderWidth: 3,
 		borderColor: C.woodDark,
+		flexDirection: "row",
+		alignItems: "center",
 		justifyContent: "center",
+		gap: 6,
 	},
 	headerButtonText: { fontSize: 14, fontWeight: "900", color: C.text },
 	screen: { flex: 1, width: "100%", height: "100%", backgroundColor: C.bg },

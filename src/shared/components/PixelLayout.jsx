@@ -1,6 +1,8 @@
 // 페이지 공용 레이아웃 조각: 타일 이미지, 헤더, 지표면 띠, 하단 탭바
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { pixelColors as C } from "@/src/shared/utils/Color";
+import PixelImage from "@/src/features/lobby/components/PixelImage";
+import { LOBBY_ASSETS } from "@/src/features/lobby/assets";
 
 export const TILE = {
 	grass: require("../../../assets/images/tiles/grass.png"),
@@ -8,23 +10,18 @@ export const TILE = {
 	gold: require("../../../assets/images/tiles/gold.png"),
 };
 
-// 로고 + 오른쪽 배지 (+ right: 배지 옆에 붙는 버튼 등)
-export function AppHeader({ badgeLabel, badgeValue, right }) {
+// 로비 로고(logo.png 525×131)를 헤더 높이에 맞춰 비율 그대로 줄인다
+const LOGO_HEIGHT = 40;
+const LOGO_WIDTH = Math.round((LOGO_HEIGHT * 525) / 131);
+
+// 왼쪽 로고 + 오른쪽(right: 홈 버튼 등)
+export function AppHeader({ right }) {
 	return (
 		<View style={s.header}>
-			<View style={s.logoRow}>
-				<Image source={TILE.gold} style={s.logoIcon} />
-				<Text style={s.logo}>DOOTRIS</Text>
+			<View accessibilityRole="header" accessibilityLabel="DOOTRIS">
+				<PixelImage source={LOBBY_ASSETS.logo} width={LOGO_WIDTH} height={LOGO_HEIGHT} />
 			</View>
-			<View style={s.headerRight}>
-				{badgeLabel != null && (
-					<View style={s.badge}>
-						<Text style={s.badgeLabel}>{badgeLabel}</Text>
-						<Text style={s.badgeValue}>{badgeValue}</Text>
-					</View>
-				)}
-				{right}
-			</View>
+			<View style={s.headerRight}>{right}</View>
 		</View>
 	);
 }
@@ -93,20 +90,7 @@ const s = StyleSheet.create({
 		borderBottomWidth: 3,
 		borderColor: C.woodDark,
 	},
-	logoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
 	headerRight: { flexDirection: "row", alignItems: "center", gap: 6 },
-	logoIcon: { width: 30, height: 30 },
-	logo: { fontSize: 26, fontWeight: "900", color: C.text, letterSpacing: 1 },
-	badge: {
-		paddingHorizontal: 10,
-		paddingVertical: 2,
-		backgroundColor: C.bg,
-		borderWidth: 3,
-		borderColor: C.woodMid,
-		alignItems: "center",
-	},
-	badgeLabel: { fontSize: 10, color: C.sub },
-	badgeValue: { fontSize: 16, fontWeight: "800", color: C.gold },
 
 	surface: {
 		height: 24,
